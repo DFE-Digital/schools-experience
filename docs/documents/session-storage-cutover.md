@@ -44,3 +44,7 @@ Solid Cache `clear` (installed solid_cache 1.0.10, `SolidCache::Entry.clear_trun
 The get_into_teaching_api_client `CacheInvalidator` calls `store.clear` on any POST or PUT to `/api/teaching_events`. In this PR that store (`config.x.api_client_cache_store`) is Redis in production and staging, and in-memory elsewhere, and `Rails.cache` stays on Redis. Nothing in the app calls `clear` on the Solid Cache stores, so API invalidation cannot wipe sessions. `spec/solid_cache/store_spec.rb` covers this.
 
 **Prerequisite for the later Solid Cache migration of the API cache or `Rails.cache`:** invalidation must not call a table-wide clear on the shared table (for example, give the API cache its own table or invalidate by key). This is not an accepted logout risk.
+
+## Eviction of long-lived entries
+
+`max_age` counts from an entry's first write. A session or registration kept alive by rewrites is evicted once it is older than two days, even though its own expiry is later (characterised in `spec/solid_cache/store_spec.rb`). Whether to raise `max_age` is an open decision.

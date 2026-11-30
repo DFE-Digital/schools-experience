@@ -1,5 +1,6 @@
 # Reads and writes registration sessions in Solid Cache under their UUID.
-# Entries last one day from the last write.
+# Each write sets a one-day expiry, but Solid Cache's max_age (config/cache.yml)
+# counts from the first write and can evict a registration earlier.
 module Candidates
   module Registrations
     class RegistrationStore

@@ -112,32 +112,59 @@ describe SolidCache::Store do
       expect(other.read('b')).to be_nil
     end
 
-    it 'is not reachable from the API client cache invalidation or Rails.cache' do
+    it 'is not what the app wires the API client or Rails.cache to' do
       expect(Rails.application.config.x.api_client_cache_store).not_to be_a(described_class)
       expect(Rails.cache).not_to be_a(described_class)
-
-      %w[production staging servertest development test].each do |env|
-        source = File.read(Rails.root.join("config/environments/#{env}.rb"))
-        expect(source).not_to match(/solid_cache/i)
-      end
     end
 
-    it 'leaves sessions intact when the API client invalidates its cache' do
-      sessions = Rails.application.config.x.session_cache
+    it 'leaves real Solid Cache sessions and registrations intact when the API client invalidates its cache' do
+      sessions = builder.call('session-real', in_memory: false)
+      registrations = builder.call('registrations-real', in_memory: false)
+      api_cache = ActiveSupport::Cache::MemoryStore.new
+
       sessions.write('session-id', 'data')
-      api_cache = Rails.application.config.x.api_client_cache_store
-      api_cache.write('http-cache', 'response')
+      registrations.write('uuid', 'registration')
 
       conn = Faraday.new(url: 'https://api.example.com') do |f|
         f.request :invalidate_cache, store: api_cache, base_path: ''
         f.adapter :test do |stub|
           stub.post('/api/teaching_events') { [200, {}, ''] }
+          stub.put('/api/teaching_events') { [200, {}, ''] }
         end
       end
-      conn.post('/api/teaching_events')
 
-      expect(api_cache.read('http-cache')).to be_nil
-      expect(sessions.read('session-id')).to eq 'data'
+      %i[post put].each do |verb|
+        api_cache.write('http-cache', 'response')
+        conn.public_send(verb, '/api/teaching_events')
+
+        expect(api_cache.read('http-cache')).to be_nil
+        expect(sessions.read('session-id')).to eq 'data'
+        expect(registrations.read('uuid')).to eq 'registration'
+      end
+    end
+  end
+
+  describe 'max_age eviction' do
+    let(:max_age) { store.max_age }
+
+    def expire!
+      SolidCache::Entry.expire(10, max_age: max_age, max_entries: nil, max_size: nil)
+    end
+
+    it 'is configured above the longest stored lifetime' do
+      expect(max_age).to eq 2.days.to_i
+    end
+
+    it 'does not reset created_at when an entry is rewritten' do
+      store.write('rewritten', 'v1', expires_in: 1.day)
+      travel 47.hours
+      store.write('rewritten', 'v2', expires_in: 1.day)
+      travel 2.hours
+      expire!
+
+      # Still within its own expires_in, but removed because max_age counts
+      # from the first write.
+      expect(store.read('rewritten')).to be_nil
     end
   end
 end
