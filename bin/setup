@@ -25,6 +25,11 @@ FileUtils.chdir APP_ROOT do
     FileUtils.cp ".env.template", ".env.local"
   end
 
+  unless ARGV.include?("--skip-docker-db")
+    puts "\n== Starting Postgres (docker-compose-dev.yml) =="
+    system! "docker compose -f docker-compose-dev.yml up -d --wait"
+  end
+
   puts "\n== Preparing database =="
   system! "bin/rails db:prepare"
 

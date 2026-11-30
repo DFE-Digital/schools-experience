@@ -1,0 +1,26 @@
+# Backing services for running the app natively in development and test.
+# Postgres matches the version deployed to AKS (see terraform/aks/config/*.tfvars.json).
+#
+#   docker compose -f docker-compose-dev.yml up -d --wait
+#
+# Published on port 5433 so it can run alongside a Homebrew Postgres on 5432.
+name: school-experience-dev
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.6-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=secret
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  postgres-data:
