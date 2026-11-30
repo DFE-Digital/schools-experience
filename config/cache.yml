@@ -1,0 +1,28 @@
+# Solid Cache lives in the primary database (no separate cache database).
+# Rows are deleted by max_age and max_size only, never by an entry's
+# expires_in (an expired entry is simply not returned), and max_age counts from
+# when a key was first written. So max_age must exceed the longest TTL stored:
+# registrations last 1 day, sessions at most 3 hours.
+#
+# max_size is deliberately unset: evicting by size could silently drop live
+# sessions and unfinished registrations. The table is bounded by max_age
+# instead. Whether the database can hold two days of entries is UNVERIFIED and
+# must be confirmed with Technical Infrastructure before rollout.
+default: &default
+  store_options:
+    max_age: <%= 2.days.to_i %>
+
+development:
+  <<: *default
+
+test:
+  <<: *default
+
+staging:
+  <<: *default
+
+servertest:
+  <<: *default
+
+production:
+  <<: *default

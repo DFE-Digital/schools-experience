@@ -83,3 +83,28 @@ Rollback has limits: reverting code does not move new database records or jobs b
 ## Related work
 
 AQTS followed the same path: ADR #3313, cache #3312, queue coexistence #3316/#3329, adapter switch #3326, removal #3348. Apply lessons: production dispatcher #12106, reverted bulk cutover #12113, log redaction #12134, Redis removal #12168. These references have not been re-verified for this ADR.
+
+## Amendment 1: sessions and registrations use Solid Cache, not custom tables
+
+- **Status:** Accepted amendment; nothing is deployed yet. This amends decision 2 and rollout step 2. It does not rewrite the original decision.
+
+The Get Into Teaching app moved its sessions to Solid Cache ([get-into-teaching-app#5301](https://github.com/DFE-Digital/get-into-teaching-app/pull/5301)). That is simpler than the custom tables decision 2 described, so we follow it instead.
+
+1. **Sessions** use Rails' built-in `:cache_store` session store, backed by a dedicated Solid Cache instance (`session` namespace) in the primary database. The cookie name, `same_site` setting and lifetimes (three hours in production, staging and servertest; one hour in development and test) are unchanged.
+2. **Unfinished registrations** stay behind `RegistrationStore` (same interface, UUID keys, JSON values, one-day expiry, deletion on completion), now in a second Solid Cache instance (`registrations` namespace).
+3. There are no `browser_sessions` or `candidate_registrations` tables, no custom serializer, no phased cutover and no login/registration state tables. The two instances share the one `solid_cache_entries` table. Rails.cache, the external API cache, Rack::Attack and Sidekiq stay on Redis; they move in later steps.
+
+**Decisions recorded** (selected by the user for the planned cutover; they are not approval to deploy now):
+
+- Accept a planned session reset and loss of unfinished registrations at cutover.
+- Use standard Rails serialization, matching GiT.
+
+**Consequences and risks**
+
+- Everyone is signed out once, and registrations that are not finished at cutover are lost. See [the cutover runbook](session-storage-cutover.md) for the preflight and for what happens to old confirmation links and pending jobs.
+- Rollback is not lossless. Reverting code returns to Redis; sessions and registrations created in the database are lost.
+- Solid Cache deletes rows only by age or size, never by an entry's own expiry; expired entries are just not returned. `max_age` is 2 days (more than the longest TTL) and counts from the row's first write, not the last. A registration or session rewritten for more than two days is evicted, which is narrower than Redis' reset-on-write. `max_size` is unset on purpose, so live entries are never evicted by size.
+- Namespaces only separate keys. Both uses share one table, one age policy, and any Solid Cache clear. The API client clears its whole cache on POST/PUT to `/api/teaching_events`, which would wipe sessions if the API cache moved to this table. It stays on Redis in this step; safe API cache invalidation is a prerequisite for moving it (see the cutover runbook).
+- The table holds personal data (registrations contain candidate details; sessions contain identity data). It is blocked from analytics in `config/analytics_blocklist.yml`, appears in database backups and must stay out of logs and sanitised or shared dumps.
+- Storage errors are raised, not swallowed, so a failed write is never treated as a saved session or registration.
+- **Database capacity is still UNVERIFIED.** Technical Infrastructure must confirm the primary database and connection pools can hold about two days of entries before rollout.

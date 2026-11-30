@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_23_170100) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "address_standardizer"
   enable_extension "pg_catalog.plpgsql"
@@ -281,27 +281,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_170100) do
     t.index %w[name], name: "index_bookings_subjects_on_name", unique: true
   end
 
-  create_table "browser_sessions", force: :cascade do |t|
-    t.string "session_id", null: false
-    t.jsonb "session_data", null: false
-    t.datetime "expires_at", null: false
-    t.boolean "signed_cookie", default: false, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["expires_at"], name: "index_browser_sessions_on_expires_at"
-    t.index ["session_id"], name: "index_browser_sessions_on_session_id", unique: true
-  end
-
-  create_table "candidate_registrations", force: :cascade do |t|
-    t.string "uuid", null: false
-    t.text "registration_data", null: false
-    t.datetime "expires_at", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["expires_at"], name: "index_candidate_registrations_on_expires_at"
-    t.index ["uuid"], name: "index_candidate_registrations_on_uuid", unique: true
-  end
-
   create_table "candidates_booking_feedbacks", force: :cascade do |t|
     t.bigint "bookings_booking_id"
     t.boolean "gave_realistic_impression"
@@ -469,6 +448,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_23_170100) do
     t.text "dbs_requirement_dbs_policy_details_inschool"
     t.boolean "candidate_dress_code_step_completed", default: false
     t.index %w[bookings_school_id], name: "index_schools_school_profiles_on_bookings_school_id"
+  end
+
+  create_table "solid_cache_entries", force: :cascade do |t|
+    t.binary "key", null: false
+    t.binary "value", null: false
+    t.datetime "created_at", null: false
+    t.bigint "key_hash", null: false
+    t.integer "byte_size", null: false
+    t.index %w[byte_size], name: "index_solid_cache_entries_on_byte_size"
+    t.index %w[key_hash byte_size], name: "index_solid_cache_entries_on_key_hash_and_byte_size"
+    t.index %w[key_hash], name: "index_solid_cache_entries_on_key_hash", unique: true
   end
 
   create_table "users", force: :cascade do |t|

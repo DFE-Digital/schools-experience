@@ -1,76 +1,46 @@
+---
+title: Session and registration storage cutover
+nav_order: 31
+layout: page
+---
+
 # Session and registration storage cutover
 
-Rails sessions (`browser_sessions`) and unfinished candidate registrations
-(`candidate_registrations`) are stored in Postgres instead of Redis. Records
-are never copied between stores on read; instead every write and delete updates
-both stores together under one Postgres advisory lock per record, and
-`SESSION_STORAGE` moves the application through three phases. Each phase is
-safe to run alongside the one before it, so each step is an ordinary rolling
-deploy. Forward steps lose nothing. Rollback guarantees are narrower; see
-"Rollback" below.
+Applies to [ADR 0001, amendment 1](adr-0001-solid-queue-and-solid-cache.md#amendment-1-sessions-and-registrations-use-solid-cache-not-custom-tables). Nothing here is approval to deploy; capacity confirmation from Technical Infrastructure is still outstanding.
 
-| Phase | Reads | Writes | Compatible with |
-|-------|-------|--------|-----------------|
-| `redis` (default) | Redis | Redis, plus a shadow copy in the database | pre-database code (until any signed cookie exists) |
-| `dual` | database | database and Redis | `redis`; pre-database code (until any signed cookie exists) |
-| `database` | database | database | `dual` |
+## What changes
 
-Signed session cookies are only issued in `database`. Earlier phases keep the
-existing unsigned cookie so older pods can still read it, and sign a cookie
-only if the browser already sent a signed one. In `dual` and `database` an
-unsigned cookie is accepted only for a row written before signing; the response
-replaces it with a signed cookie and that row then refuses the unsigned value.
-A row's `signed` flag only ever goes from false to true, and a response is
-signed whenever the row is signed, even if the request that wrote it arrived
-unsigned on a pod still in an earlier phase.
+Rails sessions and unfinished candidate registrations move from Redis to Solid Cache in the primary database. There is no data migration. The user accepted a planned session reset and loss of unfinished registrations at cutover.
 
-## Deployment sequence
+- **Sessions:** everyone is signed out once and anonymous form state is lost.
+- **Registrations:** a registration started before cutover cannot be resumed. The candidate must start again.
+- **Old confirmation links** (`/candidates/confirm/<uuid>`) for pre-cutover registrations show the existing session-expired behaviour.
+- **Pending registration jobs** (`Candidates::Registrations::SendEmailConfirmationJob` and `PlacementRequestJob`) call `RegistrationStore#retrieve!`. After cutover they raise `SessionNotFound` and go through the normal job retry and Sentry path; they do not send email.
+- Old Redis keys expire on their own TTL (one day for registrations, three hours for sessions). Nothing deletes them.
 
-1. Run the migrations (new tables only), then deploy with `SESSION_STORAGE`
-   unset (`redis`). Behaviour is unchanged for users; the database fills with
-   shadow copies.
-2. Wait at least one day (the registration lifetime; sessions last three hours)
-   after the last pre-database pod has gone, so every live record has a database
-   copy. Then set `SESSION_STORAGE=dual` and roll.
-3. Soak in `dual` for as long as needed. While no `database`-phase pod has ever
-   run, this is a safe rollback point: Redis is still current.
-4. When confident, set `SESSION_STORAGE=database` and roll. Redis is no longer
-   written for sessions or registrations.
-5. Once `expire_after` (three hours) has passed after step 4 is fully rolled
-   out, remove the unsigned-cookie branches and `signed_cookie` column, and the
-   `redis`/`dual` phases once rollback is no longer wanted.
+## Preflight
+
+1. Capacity: confirm the database and pools with Technical Infrastructure. **Outstanding.**
+2. Drain: in Sidekiq (queues, scheduled and retry sets), check for `SendEmailConfirmationJob` and `PlacementRequestJob`. Wait for them to finish, or accept that they will fail and be retried to exhaustion.
+3. Choose a quiet time and tell support that candidates mid-registration will need to restart.
+4. Run the `solid_cache_entries` migration before the new code is deployed.
+
+## Deploy
+
+Deploy the code. No flags or phases. Check sign-in for candidates and schools, a new registration through to email confirmation, and logout.
 
 ## Rollback
 
-Verified guarantees, and the boundaries where they stop:
+Reverting code returns to Redis. Sessions and registrations created in the database are lost, and Redis entries from before cutover will have expired by then. Leave the `solid_cache_entries` table in place; it is harmless.
 
-* `dual` -> `redis` and `redis` -> `dual` (this code both sides) lose nothing.
-* `dual` or `redis` -> pre-database code is lossless **only if `database` has
-  never run** (no signed cookie has been issued). Pre-database code cannot parse
-  signed cookies: once any exist, those users start a new anonymous session
-  (logged out, in-progress forms lost) on pre-database code. Treat the first
-  roll to `database` as the point after which pre-database code is not a
-  supported rollback target.
-* `database` -> `dual` is a **forward-safe stopgap, not a restore of Redis.**
-  From then on writes are mirrored to Redis again, but only as each record is
-  next written. Records created or changed in `database` are absent from or
-  stale in Redis, and Redis copies of sessions logged out or registrations
-  completed in `database` may still exist.
-* Therefore do not go on to `redis` (or any Redis-reading code) after `database`
-  has run. Doing so would drop users whose records were never re-mirrored
-  (unfinished registrations are the main exposure) and could revive revoked
-  sessions or completed registrations until their Redis TTLs lapse. No
-  reconciliation task exists. If that rollback is ever required it is a user /
-  Infrastructure decision about accepted impact, not something this change
-  promises to make lossless.
+## Data handling
 
-In `dual`, a session write whose Redis mirror fails is rejected (and the
-database write rolled back) rather than leaving a database-only copy. Redis
-errors on session *deletes* are swallowed by the cache store, so if Redis was
-unhealthy during `dual`, wait out the session lifetime before moving on.
+The table contains personal data. It is excluded from analytics (`config/analytics_blocklist.yml`, checked by `rake dfe:analytics:check`), included in backups, and must be left out of logs and sanitised or shared dumps. A Solid Cache clear removes all sessions and registrations.
 
-## What this does not cover
+## Cache clears (verified boundary)
 
-Live database capacity and connection pool size have not been verified; confirm
-them with Infrastructure before step 1 (sessions add queries on each request's
-existing connection and take a short advisory lock on writes).
+Solid Cache `clear` (installed solid_cache 1.0.10, `SolidCache::Entry.clear_truncate`/`clear_delete`) truncates or deletes the whole `solid_cache_entries` table; the namespace does not scope it, so it would remove every session and registration.
+
+The get_into_teaching_api_client `CacheInvalidator` calls `store.clear` on any POST or PUT to `/api/teaching_events`. In this PR that store (`config.x.api_client_cache_store`) is Redis in production and staging, and in-memory elsewhere, and `Rails.cache` stays on Redis. Nothing in the app calls `clear` on the Solid Cache stores, so API invalidation cannot wipe sessions. `spec/solid_cache/store_spec.rb` covers this.
+
+**Prerequisite for the later Solid Cache migration of the API cache or `Rails.cache`:** invalidation must not call a table-wide clear on the shared table (for example, give the API cache its own table or invalidate by key). This is not an accepted logout risk.

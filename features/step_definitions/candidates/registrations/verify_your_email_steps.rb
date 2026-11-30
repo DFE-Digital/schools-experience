@@ -21,15 +21,11 @@ Given("I change device") do
 end
 
 Given "there are no registration sessions" do
-  # We need to do this so when we fetch out the session key in the next step
-  # it's always the key we expect as there's only going to be one
-  # this will probably break parralel tests
-  CandidateRegistration.delete_all
+  RegistrationStoreKeys.written.clear
 end
 
 Given("I follow the verify link in the confirmation email") do
-  # this will probably break parralel tests
-  uuid = CandidateRegistration.order(:updated_at).last.registration_data.fetch('uuid')
+  uuid = RegistrationStoreKeys.written.last
 
   visit path_for('verify your email with token',
     school: @school, session_token: @session_token, uuid: uuid)
