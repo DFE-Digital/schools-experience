@@ -47,4 +47,4 @@ The get_into_teaching_api_client `CacheInvalidator` calls `store.clear` on any P
 
 ## Eviction of long-lived entries
 
-`max_age` counts from an entry's first write. A session or registration kept alive by rewrites is evicted once it is older than two days, even though its own expiry is later (characterised in `spec/solid_cache/store_spec.rb`). Whether to raise `max_age` is an open decision.
+`max_age` counts from an entry's first write. A session or registration kept alive by rewrites is evicted once it is older than two days, even though its own expiry is later (characterised in `spec/solid_cache/store_spec.rb`). The user decided to keep `max_age` at two days and accept possible loss of still-active sessions or registrations. This is accepted ongoing behaviour, separate from the one-off cutover reset.
