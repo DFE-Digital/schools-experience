@@ -21,46 +21,29 @@ default: &default
   # http://guides.rubyonrails.org/configuring.html#database-pooling
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
 
-development:
+# Development and test connect to the Postgres container in docker-compose-dev.yml
+# (Postgres 17 + PostGIS, matching AKS). Override with DB_HOST, DB_PORT,
+# DB_USERNAME and DB_PASSWORD to use a different server.
+local: &local
   <<: *default
+  host: <%= ENV.fetch("DB_HOST", "localhost") %>
+  port: <%= ENV.fetch("DB_PORT", 5433) %>
+  username: <%= ENV.fetch("DB_USERNAME", "postgres") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "secret") %>
+
+development:
+  <<: *local
   database: school_experience_candidate_development
-
-  # The specified database role being used to connect to postgres.
-  # To create additional roles in postgres see `$ createuser --help`.
-  # When left blank, postgres will use the default role. This is
-  # the same name as the operating system user that initialized the database.
-  #username: school_experience_candidate
-
-  # The password associated with the postgres role (username).
-  #password:
-
-  # Connect on a TCP socket. Omitted by default since the client uses a
-  # domain socket that doesn't need configuration. Windows does not have
-  # domain sockets, so uncomment these lines.
-  #host: localhost
-
-  # The TCP port the server listens on. Defaults to 5432.
-  # If your server runs on a different port number, change accordingly.
-  #port: 5432
-
-  # Schema search path. The server defaults to $user,public
-  #schema_search_path: myapp,sharedapp,public
-
-  # Minimum log levels, in increasing order:
-  #   debug5, debug4, debug3, debug2, debug1,
-  #   log, notice, warning, error, fatal, and panic
-  # Defaults to warning.
-  #min_messages: notice
 
 # Warning: The database defined as "test" will be erased and
 # re-generated from your development database when you run "rake".
 # Do not set this db to the same as development or production.
 test: &test
-  <<: *default
-  host: <%= ENV.fetch('CUC_DB_HOST') { nil } %>
+  <<: *local
+  host: <%= ENV.fetch("CUC_DB_HOST") { ENV.fetch("DB_HOST", "localhost") } %>
   database: <%= ENV.fetch('CUC_DB_DATABASE') { "school_experience_candidate_test#{ENV['TEST_ENV_NUMBER']}" } %>
-  username: <%= ENV.fetch('CUC_DB_USERNAME') { nil } %>
-  password: <%= ENV.fetch('CUC_DB_PASSWORD') { nil } %>
+  username: <%= ENV.fetch("CUC_DB_USERNAME") { ENV.fetch("DB_USERNAME", "postgres") } %>
+  password: <%= ENV.fetch("CUC_DB_PASSWORD") { ENV.fetch("DB_PASSWORD", "secret") } %>
 
 # As with config/secrets.yml, you never want to store sensitive information,
 # like your database password, in your source code. If your source code is

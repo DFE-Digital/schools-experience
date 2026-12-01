@@ -11,11 +11,11 @@ services:
        disable: true
      environment:
        - RAILS_ENV=servertest
-       - DATABASE_URL=postgis://postgres:secret@postgres/school_experience
+       - DATABASE_URL=postgis://postgres:secret@postgres:5432/school_experience
        - REDIS_URL=redis://redis:6379/1
        - SECRET_KEY_BASE=stubbed
        - SKIP_FORCE_SSL=true
-       - WEB_URL=postgis://postgres:secret@postgres/school_experience
+       - WEB_URL=postgis://postgres:secret@postgres:5432/school_experience
      depends_on:
        - db-tasks
      volumes:
@@ -29,11 +29,11 @@ services:
        disable: true
      environment:
        - RAILS_ENV=servertest
-       - DATABASE_URL=postgis://postgres:secret@postgres/school_experience
+       - DATABASE_URL=postgis://postgres:secret@postgres:5432/school_experience
        - REDIS_URL=redis://redis:6379/1
        - SECRET_KEY_BASE=stubbed
        - SKIP_FORCE_SSL=true
-       - WEB_URL=postgis://postgres:secret@postgres/school_experience
+       - WEB_URL=postgis://postgres:secret@postgres:5432/school_experience
      depends_on:
        - db-tasks
 
@@ -45,11 +45,11 @@ services:
        disable: true
      environment:
        - RAILS_ENV=test
-       - DATABASE_URL=postgis://postgres:secret@postgres/school_experience
+       - DATABASE_URL=postgis://postgres:secret@postgres:5432/school_experience
        - REDIS_URL=redis://redis:6379/1
        - SECRET_KEY_BASE=stubbed
        - SKIP_FORCE_SSL=true
-       - WEB_URL=postgis://postgres:secret@postgres/school_experience
+       - WEB_URL=postgis://postgres:secret@postgres:5432/school_experience
      volumes:
        - .:/ci_build
        - tmp-volume:/app/tmp
@@ -59,7 +59,7 @@ services:
        - redis
 
    postgres:
-     image: postgis/postgis:13-3.1-alpine
+     image: postgis/postgis:17-3.6-alpine
      environment:
        - POSTGRES_USER=postgres
        - POSTGRES_PASSWORD=secret

@@ -24,9 +24,9 @@ We also have markdown pages within the `docs/documents` folder of this git repo
   - Add the plugins: `asdf plugin add ruby`, `asdf plugin add nodejs`, `asdf plugin add terraform` and `asdf plugin add caddy`
   - `asdf install` (installs the Ruby, Node, Terraform and Caddy versions pinned in `.tool-versions`)
 - Bundler 4.0.20 (the version pinned in `Gemfile.lock`) - `gem install bundler --version 4.0.20`
-- PostgreSQL with PostGIS extension
-  - `brew install postgis`
-  - `brew services start postgresql`
+- Docker (for PostgreSQL 17 with PostGIS, matching production)
+  - `bin/setup` starts it for you with `docker compose -f docker-compose-dev.yml up -d --wait`
+  - It listens on port 5433, so it can run alongside a Homebrew Postgres on 5432
 - Redis
   - `brew install redis`
   - `brew services start redis`
@@ -38,11 +38,11 @@ We also have markdown pages within the `docs/documents` folder of this git repo
 
 ### Quick start
 
-1. Install the [prerequisites](#prerequisites) above — `asdf` and its plugins (`asdf install`), plus PostgreSQL and Redis (both running).
+1. Install the [prerequisites](#prerequisites) above — `asdf` and its plugins (`asdf install`), plus Docker and Redis (both running).
 2. Clone this repo.
 3. Run `bin/setup`.
 
-`bin/setup` installs the Ruby and JavaScript dependencies, creates `.env.local` from `.env.template`, prepares the database, imports sample school data, and launches the app with `bin/dev` at **https://school-experience.localhost**.
+`bin/setup` installs the Ruby and JavaScript dependencies, creates `.env.local` from `.env.template`, starts the Postgres container, prepares the database, imports sample school data, and launches the app with `bin/dev` at **https://school-experience.localhost**.
 
 Fill in the blank secret values in `.env.local` (ask another team member, or retrieve them from the Azure key vault). The candidate-facing journey works without them; DfE Sign-in (the schools/admin area) needs them.
 
@@ -50,6 +50,9 @@ Handy flags:
 
 - `bin/setup --skip-dev-data` — skip importing the sample school data
 - `bin/setup --skip-server` — set everything up without launching `bin/dev`
+- `bin/setup --skip-docker-db` — don't start the Postgres container (use your own server instead)
+
+To use your own Postgres instead of the container, set `DB_HOST`, `DB_PORT`, `DB_USERNAME` and `DB_PASSWORD` (e.g. in `.env.local`). It needs PostgreSQL 17 with PostGIS, including the `address_standardizer` extension.
 
 ### Manual setup
 
@@ -57,7 +60,7 @@ If you'd prefer to install things yourself, or differently:
 
 1. Install the Ruby and JavaScript dependencies: `bundle install` then `yarn install`.
 2. Copy `.env.template` to `.env.local` and fill in the secret values.
-3. Set up the database and seed test data: `bin/rails db:setup`.
+3. Start Postgres with `docker compose -f docker-compose-dev.yml up -d --wait`, then set up the database and seed test data: `bin/rails db:setup`.
 4. Make sure Caddy is installed (via `asdf` per the prerequisites, or `brew install caddy`) — it provides local HTTPS; see "Local HTTPS with Caddy" below.
 5. Launch the app with `bin/dev` (served at https://school-experience.localhost).
 
