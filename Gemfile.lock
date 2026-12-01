@@ -546,10 +546,10 @@ GEM
     rails-html-sanitizer (1.7.2)
       loofah (~> 2.25, >= 2.25.3)
       nokogiri (>= 1.15.7, != 1.16.7, != 1.16.6, != 1.16.5, != 1.16.4, != 1.16.3, != 1.16.2, != 1.16.1, != 1.16.0.rc1, != 1.16.0)
-    rails_semantic_logger (5.3.0)
+    rails_semantic_logger (4.20.0)
       rack
-      railties (>= 7.2)
-      semantic_logger (>= 5.3)
+      railties (>= 5.1)
+      semantic_logger (~> 4.16)
     railties (8.1.4.1)
       actionpack (= 8.1.4.1)
       activesupport (= 8.1.4.1)
@@ -676,9 +676,8 @@ GEM
       logger (~> 1.4)
       rubyzip (>= 1.2.2, < 4.0)
       websocket (~> 1.0)
-    semantic_logger (5.3.0)
+    semantic_logger (4.18.0)
       concurrent-ruby (~> 1.0)
-      logger (~> 1.5)
     sentry-rails (7.3.0)
       railties (>= 5.2.0)
       sentry-ruby (~> 7.3.0)
@@ -874,7 +873,7 @@ DEPENDENCIES
   rails (~> 8.1)
   rails-controller-testing (>= 1.0.5)
   rails-erd
-  rails_semantic_logger
+  rails_semantic_logger (~> 4.20, < 5.0)
   redis (~> 4.7)
   reline
   rolify
@@ -1115,7 +1114,7 @@ CHECKSUMS
   rails-dom-testing (2.3.0) sha256=8acc7953a7b911ca44588bf08737bc16719f431a1cc3091a292bca7317925c1d
   rails-erd (2.2.0) sha256=75151701bc65f7cbad77ed31fdf8b98601a1d5ae09d050b5f2095cf4394a71f5
   rails-html-sanitizer (1.7.2) sha256=a21ef45b7a6639fc8e2282473c547514cb86ae271616162a946bf89148fa2424
-  rails_semantic_logger (5.3.0) sha256=9820578b99e56973ecc13767e4069ebe8e52f5e5cc10ea9a2733b0614a478273
+  rails_semantic_logger (4.20.0) sha256=140831362a263607b193a4f6641ccc3da6f7315649a5678318e0150f1d59d9df
   railties (8.1.4.1) sha256=ff2ef4b5a62cbc89811f88be11c776e2ed71b14dd012eae6a494d37994aa9782
   rainbow (3.1.1) sha256=039491aa3a89f42efa1d6dec2fc4e62ede96eb6acd95e52f1ad581182b79bc6a
   rake (13.4.2) sha256=cb825b2bd5f1f8e91ca37bddb4b9aaf345551b4731da62949be002fa89283701
@@ -1158,7 +1157,7 @@ CHECKSUMS
   rubyzip (3.7.0) sha256=65c19294da75297a939006f3516deacc33185fbd721ff1954f7a231db6d3e121
   securerandom (0.4.1) sha256=cc5193d414a4341b6e225f0cb4446aceca8e50d5e1888743fac16987638ea0b1
   selenium-webdriver (4.54.0) sha256=05d70985b35d340db8d9d976ef5ed6e4559f2fad849f44359cc83d9c46698f7d
-  semantic_logger (5.3.0) sha256=6a06d8345325b3bca9a500c5ac94c66ad1c2aab0e2b63c22f926e6f9171ae298
+  semantic_logger (4.18.0) sha256=b00e4480b63d844628ce383e80d564626fe2fdb525ecf378dbc4df7828dead8b
   sentry-rails (7.3.0) sha256=2941ecc5b8f66ede5f7ff9e23d7f714d110675c20490a1be8162f35bf81b98ff
   sentry-ruby (7.3.0) sha256=b097f082e6609c778ca3ac28fa61ce38af998040e042660ff7196fcdcad9f1a4
   sentry-sidekiq (7.3.0) sha256=4e891c2d8c28af5571517c62c9d73d41c79b1c9fe43eb47451dc702ef0fe75fa
