@@ -1,6 +1,7 @@
 module GitisAuthentication
   extend ActiveSupport::Concern
   include GitisAccess
+  include Candidates::Registrations::DraftReferences
 
   class UnauthorizedCandidate < RuntimeError; end
 
@@ -23,13 +24,15 @@ protected
   def current_contact=(contact)
     raise InvalidContact unless contact.is_a?(GetIntoTeachingApiClient::SchoolsExperienceSignUp)
 
-    if current_contact && current_contact.candidate_id != contact.candidate_id
-      Rails.logger.warn "Signed in Candidate overwritten - #{current_contact.candidate_id} to #{contact.candidate_id}"
+    previous_candidate_id = current_contact&.candidate_id || session[:registration_draft_candidate_id]
+    if previous_candidate_id && previous_candidate_id != contact.candidate_id
+      Rails.logger.warn "Signed in Candidate overwritten - #{previous_candidate_id} to #{contact.candidate_id}"
       delete_registration_sessions!
     end
 
     contact.tap do |c|
       session[:gitis_contact] = c.to_hash
+      session[:registration_draft_candidate_id] = c.candidate_id
     end
   end
 
@@ -58,10 +61,13 @@ protected
   end
 
   def sign_candidate_out
+    contact = current_contact
+    session[:registration_draft_candidate_id] = contact.candidate_id if contact
     session[:gitis_contact] = nil
   end
 
   def delete_registration_sessions!
-    session[:registrations] = nil
+    clear_registration_draft_references!
+    @current_candidate = nil
   end
 end

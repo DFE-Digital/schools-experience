@@ -1,5 +1,7 @@
 module Schools
   class SwitchController < ApplicationController
+    include Candidates::Registrations::DraftReferences
+
     # Remove the current session and redirect to the dashboard, this will
     # trigger the standard OIDC flow
     #
@@ -12,6 +14,7 @@ module Schools
     def new
       return redirect_to(schools_change_path) if Schools::ChangeSchool.allow_school_change_in_app?
 
+      clear_registration_draft_references!
       session.clear
 
       redirect_to(schools_dashboard_path)

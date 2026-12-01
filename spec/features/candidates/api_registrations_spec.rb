@@ -7,26 +7,6 @@ feature 'Candidate Registrations (via the API)', type: :feature do
   include_context "when the API signs up"
   include_context "with a stubbed candidate school"
 
-  let(:today) { Time.zone.today }
-  let(:tomorrow) { today + 1.day }
-  let(:uuid) { SecureRandom.urlsafe_base64 }
-  let(:registration_session) do
-    FactoryBot.build :registration_session, current_time: today, uuid: uuid
-  end
-
-  before do
-    allow(Candidates::Registrations::RegistrationSession).to receive(:new).and_wrap_original do |original, *args|
-      original.call(*args).tap do |session|
-        allow(session).to receive(:uuid).and_return(uuid)
-      end
-    end
-    allow(Candidates::Registrations::GitisRegistrationSession).to receive(:new).and_wrap_original do |original, *args|
-      original.call(*args).tap do |session|
-        allow(session).to receive(:uuid).and_return(uuid)
-      end
-    end
-  end
-
   feature 'Candidate Registration' do
     context 'with unknown Contact' do
       include_context "when the API candidate does not match back"
@@ -239,7 +219,8 @@ feature 'Candidate Registrations (via the API)', type: :feature do
       "We've sent a link to the following email address:\n#{email_address}"
 
     # Click email confirmation link
-    visit "/candidates/confirm/#{registration_session.uuid}"
+    draft = Candidates::RegistrationDraft.active.find_by!(urn: school_urn)
+    visit "/candidates/confirm/#{draft.uuid}"
   end
 
   def visit_candidate_dashboard_step

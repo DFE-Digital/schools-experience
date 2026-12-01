@@ -19,8 +19,14 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
                                             ]
   end
 
-  let :registration_store do
-    Candidates::Registrations::RegistrationStore.instance
+  # jsonb does not preserve key order, so compare parsed payloads
+  def stored_session
+    Candidates::RegistrationDraft.active.find_by!(uuid: registration_session.uuid)
+      .registration_session.to_h.deep_stringify_keys.as_json.except('status')
+  end
+
+  def expected_session
+    registration_session.to_h.deep_stringify_keys.as_json.except('status')
   end
 
   before do
@@ -34,9 +40,7 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
     before { allow(Feature).to receive(:enabled?).with(:skip_candidate_confirmation_emails) { skip_confirmation_emails } }
 
     context 'when skipped step' do
-      # ensure key not left lying around
       before do
-        registration_store.send :delete, 'some-uuid'
         post candidates_school_registrations_confirmation_email_path(school)
       end
 
@@ -45,10 +49,7 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
       end
 
       it "doesn't store the session" do
-        expect {
-          registration_store.retrieve! registration_session.uuid
-        }.to raise_error \
-          Candidates::Registrations::RegistrationStore::SessionNotFound
+        expect(Candidates::RegistrationDraft.exists?(uuid: registration_session.uuid)).to be false
       end
 
       it "doesn't enqueues the confirmation email job" do
@@ -70,11 +71,11 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
 
       it 'marks the session as pending' do
         expect(registration_session).to be_pending_email_confirmation
+        expect(Candidates::RegistrationDraft.find_by!(uuid: registration_session.uuid)).to be_pending_email_confirmation
       end
 
       it 'stores the session' do
-        expect(registration_store.retrieve!(registration_session.uuid)).to \
-          eq registration_session
+        expect(stored_session).to eq expected_session
       end
 
       it 'enqueues the confirmation email job' do
@@ -96,8 +97,7 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
         end
 
         it "stores the session" do
-          expect(registration_store.retrieve!(registration_session.uuid)).to \
-            eq registration_session
+          expect(stored_session).to eq expected_session
         end
 
         it "does not enqueue the confirmation email job" do
@@ -127,8 +127,7 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
       end
 
       it 'stores the session' do
-        expect(registration_store.retrieve!(registration_session.uuid)).to \
-          eq registration_session
+        expect(stored_session).to eq expected_session
       end
 
       it 'does not mark the session as pending email confirmation' do

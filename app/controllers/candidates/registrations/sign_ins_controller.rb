@@ -40,8 +40,6 @@ module Candidates
     private
 
       def update_registration_data
-        # Update the registration data in redis with the candidate
-        # information from gitis.
         personal_information = PersonalInformation.new attributes_from_session
         persist personal_information
       end

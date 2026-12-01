@@ -13,7 +13,7 @@ module Candidates
         sign_in_candidate if !candidate_signed_in? && Feature.enabled?(:skip_candidate_confirmation_emails)
 
         if candidate_signed_in?
-          RegistrationStore.instance.store! current_registration
+          persist_registration!
           redirect_to candidates_confirm_path uuid: current_registration.uuid
         else
           send_confirmation_email
@@ -22,7 +22,7 @@ module Candidates
         # We can get here if the school changes their date format while the
         # candidate is applying, or we push a code change mid way through a
         # registration.
-        redirect_to next_step_path(current_registration)
+        redirect_to next_step_path
       end
 
     private
@@ -35,7 +35,7 @@ module Candidates
 
       def send_confirmation_email
         current_registration.flag_as_pending_email_confirmation!
-        RegistrationStore.instance.store! current_registration
+        persist_registration!
 
         SendEmailConfirmationJob.perform_later \
           current_registration.uuid,

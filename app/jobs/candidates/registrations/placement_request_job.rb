@@ -4,7 +4,8 @@ module Candidates
       queue_as :default
 
       def perform(uuid, cancellation_url, placement_request_url)
-        registration_session = RegistrationStore.instance.retrieve! uuid
+        draft = Candidates::RegistrationDraft.active.find_by!(uuid: uuid)
+        registration_session = draft.registration_session
         application_preview  = ApplicationPreview.new registration_session
 
         NotifyEmail::SchoolRequestConfirmationLinkOnly.new(
@@ -19,7 +20,7 @@ module Candidates
           cancellation_url
         ).despatch_later!
 
-        RegistrationStore.instance.delete! registration_session.uuid
+        draft.destroy!
       end
     end
   end

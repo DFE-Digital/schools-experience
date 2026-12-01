@@ -36,6 +36,15 @@
   - created_at
   - updated_at
   - confirmed_at
+  :candidates_registration_drafts:
+  - id
+  - uuid
+  - urn
+  - data
+  - status
+  - expires_at
+  - created_at
+  - updated_at
   :bookings_schools:
   - contact_email
   - placement_info

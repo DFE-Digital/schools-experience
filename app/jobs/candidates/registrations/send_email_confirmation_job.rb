@@ -4,7 +4,7 @@ module Candidates
       queue_as :default
 
       def perform(uuid, host)
-        registration_session = RegistrationStore.instance.retrieve! uuid
+        registration_session = Candidates::RegistrationDraft.active.find_by!(uuid: uuid).registration_session
 
         notification = NotifyEmail::CandidateMagicLink.new \
           to: registration_session.email,

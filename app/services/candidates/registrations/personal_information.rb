@@ -18,6 +18,13 @@ module Candidates
       validates :email, presence: true, length: { maximum: 100 }
       validates :email, email_format: true, if: -> { email.present? }
 
+      def initialize(attributes = nil)
+        attributes = attributes.to_h.stringify_keys
+        # JSONB does not preserve key order; hydrate names before locking setters.
+        super(attributes.except("read_only"))
+        self.read_only = attributes.fetch("read_only", false)
+      end
+
       def full_name
         return nil unless first_name && last_name
 

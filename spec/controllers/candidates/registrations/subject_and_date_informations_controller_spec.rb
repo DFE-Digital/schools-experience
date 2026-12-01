@@ -71,8 +71,7 @@ describe Candidates::Registrations::SubjectAndDateInformationsController, type: 
       end
 
       specify 'correctly stores the primary placement date in the registration session' do
-        persisted_session = \
-          Candidates::Registrations::RegistrationStore.instance.retrieve! session['registrations']['11048']
+        persisted_session = Candidates::RegistrationDraft.find_by!(urn: school.urn).registration_session
 
         expect(persisted_session.subject_and_date_information.bookings_placement_date_id).to \
           eql(primary_placement_date.id)
@@ -102,16 +101,14 @@ describe Candidates::Registrations::SubjectAndDateInformationsController, type: 
       end
 
       specify 'correctly stores the secondary placement date in the registration session' do
-        persisted_session = \
-          Candidates::Registrations::RegistrationStore.instance.retrieve! session['registrations']['11048']
+        persisted_session = Candidates::RegistrationDraft.find_by!(urn: school.urn).registration_session
         expect(
           persisted_session.subject_and_date_information.bookings_placement_date_id
         ).to eql(secondary_placement_date.id)
       end
 
       specify 'stores no subject information' do
-        persisted_session = \
-          Candidates::Registrations::RegistrationStore.instance.retrieve! session['registrations']['11048']
+        persisted_session = Candidates::RegistrationDraft.find_by!(urn: school.urn).registration_session
         expect(
           persisted_session.subject_and_date_information.bookings_subject_id
         ).to be_nil
@@ -141,16 +138,14 @@ describe Candidates::Registrations::SubjectAndDateInformationsController, type: 
       end
 
       specify 'correctly stores the secondary placement date in the registration session' do
-        persisted_session = \
-          Candidates::Registrations::RegistrationStore.instance.retrieve! session['registrations']['11048']
+        persisted_session = Candidates::RegistrationDraft.find_by!(urn: school.urn).registration_session
         expect(
           persisted_session.subject_and_date_information.bookings_placement_date_id
         ).to eql(secondary_placement_date.id)
       end
 
       specify 'correctly stores the secondary subject in the registration session' do
-        persisted_session = \
-          Candidates::Registrations::RegistrationStore.instance.retrieve! session['registrations']['11048']
+        persisted_session = Candidates::RegistrationDraft.find_by!(urn: school.urn).registration_session
         expect(
           persisted_session.subject_and_date_information.bookings_subject_id
         ).to be(bookings_subject.id)

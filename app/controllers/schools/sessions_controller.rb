@@ -11,6 +11,7 @@ module Schools
 
   class SessionsController < ApplicationController
     include DFEAuthentication
+    include Candidates::Registrations::DraftReferences
 
     rescue_from AuthFailedError,    with: :authentication_failure
     rescue_from StateMismatchError, with: :authentication_failure
@@ -32,6 +33,7 @@ module Schools
     def logout
       id_token = session[:id_token]
 
+      clear_registration_draft_references!
       session.clear
 
       if id_token.nil?

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_18_162733) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "address_standardizer"
   enable_extension "pg_catalog.plpgsql"
@@ -291,6 +291,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_18_162733) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index %w[bookings_booking_id], name: "index_candidates_booking_feedbacks_on_bookings_booking_id", unique: true
+  end
+
+  create_table "candidates_registration_drafts", force: :cascade do |t|
+    t.string "uuid", null: false
+    t.integer "urn", null: false
+    t.jsonb "data", default: {}, null: false
+    t.string "status", default: "draft", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index %w[expires_at], name: "index_candidates_registration_drafts_on_expires_at"
+    t.index %w[uuid], name: "index_candidates_registration_drafts_on_uuid", unique: true
   end
 
   create_table "candidates_session_tokens", force: :cascade do |t|

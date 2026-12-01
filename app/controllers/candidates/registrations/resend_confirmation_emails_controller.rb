@@ -2,18 +2,18 @@ module Candidates
   module Registrations
     class ResendConfirmationEmailsController < RegistrationsController
       def create
-        registration_session = RegistrationStore.instance.retrieve! current_registration.uuid
+        draft = Candidates::RegistrationDraft.active.find_by!(uuid: current_registration.uuid)
 
-        if registration_session.pending_email_confirmation?
+        if draft.pending_email_confirmation?
           SendEmailConfirmationJob.perform_later \
-            registration_session.uuid,
+            draft.uuid,
             request.host
 
           redirect_to candidates_school_registrations_confirmation_email_path
         else
           render 'shared/session_expired'
         end
-      rescue RegistrationStore::SessionNotFound => e
+      rescue ActiveRecord::RecordNotFound => e
         Sentry.capture_exception(e)
 
         render 'shared/session_expired'

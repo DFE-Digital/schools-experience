@@ -8,6 +8,11 @@ describe Candidates::Registrations::ResendConfirmationEmailsController, type: :r
     FactoryBot.build :registration_session
   end
 
+  def seed_draft
+    Candidates::RegistrationDraft.new(urn: registration_session.urn)
+      .save_registration!(registration_session)
+  end
+
   before do
     allow(Candidates::Registrations::SendEmailConfirmationJob).to \
       receive :perform_later
@@ -17,8 +22,7 @@ describe Candidates::Registrations::ResendConfirmationEmailsController, type: :r
     context 'when session found' do
       context 'when session not pending email confirmation' do
         before do
-          Candidates::Registrations::RegistrationStore.instance.store! \
-            registration_session
+          seed_draft
 
           post candidates_school_registrations_resend_confirmation_email_path \
             registration_session.school
@@ -39,8 +43,7 @@ describe Candidates::Registrations::ResendConfirmationEmailsController, type: :r
         before do
           registration_session.flag_as_pending_email_confirmation!
 
-          Candidates::Registrations::RegistrationStore.instance.store! \
-            registration_session
+          seed_draft
 
           post candidates_school_registrations_resend_confirmation_email_path \
             registration_session.school
@@ -64,11 +67,9 @@ describe Candidates::Registrations::ResendConfirmationEmailsController, type: :r
       before do
         allow(Sentry).to receive :capture_exception
 
-        Candidates::Registrations::RegistrationStore.instance.store! \
-          registration_session
-
-        Candidates::Registrations::RegistrationStore.instance.delete! \
-          registration_session.uuid
+        seed_draft
+        Candidates::RegistrationDraft.find_by!(uuid: registration_session.uuid)
+          .update!(expires_at: 1.second.ago)
 
         post candidates_school_registrations_resend_confirmation_email_path \
           registration_session.school
@@ -76,7 +77,7 @@ describe Candidates::Registrations::ResendConfirmationEmailsController, type: :r
 
       it 'notifies exception monitoring' do
         expect(Sentry).to have_received(:capture_exception).with \
-          kind_of(Candidates::Registrations::RegistrationStore::SessionNotFound)
+          kind_of(ActiveRecord::RecordNotFound)
       end
 
       it 'renders the shared/session_expired?' do

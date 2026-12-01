@@ -19,9 +19,16 @@ describe Candidates::Registrations::PlacementRequestsController, type: :request 
     instance_double(Bookings::Gitis::SchoolExperience)
   end
 
+  def seed_draft(session)
+    Candidates::RegistrationDraft.new(urn: session.urn).save_registration!(session)
+  end
+
+  def draft_for(uuid)
+    Candidates::RegistrationDraft.find_by!(uuid: uuid)
+  end
+
   before do
-    Candidates::Registrations::RegistrationStore.instance.store! \
-      registration_session
+    seed_draft registration_session
 
     allow(Candidates::Registrations::PlacementRequestJob).to \
       receive(:perform_later).and_return(true)
@@ -56,6 +63,38 @@ describe Candidates::Registrations::PlacementRequestsController, type: :request 
 
       it 'renders the session expired view' do
         expect(response).to render_template :session_expired
+      end
+    end
+
+    context 'when the draft has expired' do
+      before do
+        placement_request_count
+        draft_for(uuid).update!(expires_at: 1.second.ago)
+        get "/candidates/confirm/#{uuid}"
+      end
+
+      it 'renders the session expired view without side effects' do
+        expect(response).to render_template :session_expired
+        expect(Bookings::PlacementRequest.count).to eq placement_request_count
+        expect(Candidates::Registrations::PlacementRequestJob).not_to have_received :perform_later
+      end
+    end
+
+    context 'when the GiTiS write fails' do
+      before do
+        allow(school_experience).to receive(:write_to_gitis_contact).and_raise(StandardError, 'gitis down')
+        placement_request_count
+      end
+
+      it 'keeps the draft payload and creates no local request' do
+        expect { get "/candidates/confirm/#{uuid}" }.to raise_error StandardError, 'gitis down'
+
+        draft = draft_for(uuid)
+        expect(draft).not_to be_completed
+        expect(draft.registration_session.to_h.as_json.except('status')).to \
+          eq registration_session.to_h.as_json.except('status')
+        expect(Bookings::PlacementRequest.count).to eq placement_request_count
+        expect(Candidates::Registrations::PlacementRequestJob).not_to have_received :perform_later
       end
     end
 
@@ -94,11 +133,13 @@ describe Candidates::Registrations::PlacementRequestsController, type: :request 
           end
 
           let :stored_registration_session do
-            Candidates::Registrations::RegistrationStore.instance.retrieve! uuid
+            draft_for(uuid).registration_session
           end
 
-          it 'marks the registration as completed and re-stores it in redis' do
+          it 'marks the registration as completed and retains the payload' do
             expect(stored_registration_session).to be_completed
+            expect(stored_registration_session.personal_information.attributes.slice('first_name', 'last_name', 'email')).to \
+              eq registration_session.personal_information.attributes.slice('first_name', 'last_name', 'email')
           end
 
           it "creates a candidate" do
@@ -167,8 +208,7 @@ describe Candidates::Registrations::PlacementRequestsController, type: :request 
           end
 
           before do
-            Candidates::Registrations::RegistrationStore.instance.store! \
-              incomplete_registration_session
+            seed_draft incomplete_registration_session
 
             get "/candidates/confirm/#{incomplete_registration_session.uuid}"
           end
@@ -190,6 +230,54 @@ describe Candidates::Registrations::PlacementRequestsController, type: :request 
 
     it 'renders the show template' do
       expect(response).to render_template :show
+    end
+  end
+
+  context 'with simultaneous confirmation requests' do
+    self.use_transactional_tests = false
+
+    let(:school_urn) { 987_654 }
+
+    after do
+      school_type = school.school_type
+      candidates = Bookings::PlacementRequest.where(school: school).pluck(:candidate_id)
+      Bookings::PlacementRequest.where(school: school).destroy_all
+      Bookings::Candidate.where(id: candidates).destroy_all
+      Candidates::RegistrationDraft.where(uuid: uuid).delete_all
+      school.destroy!
+      school_type.reload.destroy!
+    end
+
+    it 'creates one placement request and enqueues its notifications once' do
+      arrivals = Queue.new
+      release = Queue.new
+      allow_any_instance_of(Candidates::RegistrationDraft) # rubocop:disable RSpec/AnyInstance -- hold both independently loaded requests at the submission boundary.
+        .to receive(:with_lock).and_wrap_original do |original, &block|
+          arrivals << true
+          original.call(&block)
+        end
+      allow(school_experience).to receive(:write_to_gitis_contact) { release.pop }
+
+      threads = 2.times.map do
+        Thread.new do
+          ActiveRecord::Base.connection_pool.with_connection do
+            client = ActionDispatch::Integration::Session.new(Rails.application)
+            client.get("/candidates/confirm/#{uuid}")
+            client.response.status
+          end
+        end
+      end
+
+      Timeout.timeout(10) { 2.times { arrivals.pop } }
+      2.times { release << true }
+
+      expect(threads.map(&:value)).to eq([302, 302])
+      expect(Bookings::PlacementRequest.where(school: school).count).to eq(1)
+      expect(Candidates::Registrations::PlacementRequestJob).to have_received(:perform_later).once
+      expect(school_experience).to have_received(:write_to_gitis_contact).once
+    ensure
+      2.times { release << true } if release
+      threads&.each(&:join)
     end
   end
 end

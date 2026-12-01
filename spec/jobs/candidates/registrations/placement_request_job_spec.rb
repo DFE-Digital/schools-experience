@@ -5,8 +5,8 @@ describe Candidates::Registrations::PlacementRequestJob, type: :job do
   include ActiveSupport::Testing::TimeHelpers
   include_context 'with a stubbed candidate school'
 
-  let :registration_store do
-    Candidates::Registrations::RegistrationStore.instance
+  let :draft do
+    Candidates::RegistrationDraft.new(urn: school.urn)
   end
 
   let :registration_session do
@@ -34,10 +34,6 @@ describe Candidates::Registrations::PlacementRequestJob, type: :job do
     'https://example.com/placement-request/uuid'
   end
 
-  let :application_preview do
-    Candidates::Registrations::ApplicationPreview.new registration_session
-  end
-
   before do
     allow(NotifyEmail::SchoolRequestConfirmationLinkOnly).to \
       receive(:new) { school_request_confirmation_notification_link_only }
@@ -45,7 +41,7 @@ describe Candidates::Registrations::PlacementRequestJob, type: :job do
     allow(NotifyEmail::CandidateRequestConfirmationNoPii).to \
       receive(:from_application_preview) { candidate_request_confirmation_notification_with_confirmation_link }
 
-    registration_store.store! registration_session
+    draft.save_registration!(registration_session)
   end
 
   describe '#perform' do
@@ -71,7 +67,7 @@ describe Candidates::Registrations::PlacementRequestJob, type: :job do
         expect(NotifyEmail::CandidateRequestConfirmationNoPii).to \
           have_received(:from_application_preview).with \
             registration_session.email,
-            application_preview,
+            instance_of(Candidates::Registrations::ApplicationPreview),
             cancellation_url
 
         expect(
@@ -79,9 +75,36 @@ describe Candidates::Registrations::PlacementRequestJob, type: :job do
         ).to have_received :despatch_later!
       end
 
-      it 'deletes the registration session from redis' do
-        expect { registration_store.retrieve! registration_session.uuid }.to \
-          raise_error Candidates::Registrations::RegistrationStore::SessionNotFound
+      it 'deletes the registration draft' do
+        expect(Candidates::RegistrationDraft.exists?(uuid: registration_session.uuid)).to be false
+      end
+    end
+
+    context 'when the draft has expired' do
+      before { draft.update!(expires_at: 1.second.ago) }
+
+      it 'raises and notifies nobody' do
+        expect {
+          described_class.new.perform registration_session.uuid, cancellation_url, placement_request_url
+        }.to raise_error ActiveRecord::RecordNotFound
+
+        expect(NotifyEmail::SchoolRequestConfirmationLinkOnly).not_to have_received(:new)
+        expect(draft.reload).to be_persisted
+      end
+    end
+
+    context 'when a notification fails' do
+      before do
+        allow(candidate_request_confirmation_notification_with_confirmation_link)
+          .to receive(:despatch_later!).and_raise(StandardError, 'notify down')
+      end
+
+      it 'keeps the draft for a retry' do
+        expect {
+          described_class.new.perform registration_session.uuid, cancellation_url, placement_request_url
+        }.to raise_error StandardError, 'notify down'
+
+        expect(Candidates::RegistrationDraft.exists?(uuid: registration_session.uuid)).to be true
       end
     end
   end

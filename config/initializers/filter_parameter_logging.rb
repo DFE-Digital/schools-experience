@@ -22,4 +22,7 @@ Rails.application.config.filter_parameters += %i[
   county
   postcode
   phone
+  uuid
+  data
+  candidates_registration_draft
 ]

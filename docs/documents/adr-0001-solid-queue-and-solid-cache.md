@@ -16,7 +16,7 @@ Redis currently does these jobs for the service:
 - **Background jobs:** Sidekiq runs jobs, scheduled jobs, retries and cron tasks (`config/schedule.yml`). Sidekiq Web is exposed in lower environments only.
 - **Cache:** `config.cache_store` uses `:redis_cache_store`.
 - **Login sessions:** `config.session_store :cache_store` keeps Rails sessions in the cache, with a 3 hour TTL in production.
-- **Unfinished candidate registrations:** these are not in the Rails session. `Candidates::Registrations::RegistrationStore` writes them directly to Redis (the `REDIS` connection pool), under a random UUID key, and they expire after one day.
+- **Unfinished candidate registrations:** extracted from Redis into `Candidates::RegistrationDraft`, with signed browser references and a one-day rolling expiry. The [hard-switch runbook](database-registration-drafts.md) covers the separate registration cutover.
 - **External API responses:** production uses a Redis cache store with the `GIT-API-HTTP` namespace.
 - **Rate limiting:** Rack::Attack has no store configured, so its throttle counters and Fail2Ban bans use `Rails.cache` (Redis today). It fails open on transient Redis errors.
 - **Monitoring:** `Cron::HeartBeatJob` runs every minute and feeds the `sidekiq_heart_beat` metric.
@@ -29,7 +29,7 @@ We want fewer moving parts. The primary Postgres/PostGIS database is already ope
 2. Store **unfinished candidate registration data** in its own table, and **login sessions** in a different table. The two tables are not combined.
    - Model each record and its lifecycle on the Rails authentication generator's server-side session record, with a signed cookie that only references the record.
    - Adapt it to the existing identity providers, anonymous registrations, UUID/confirmation links and background-job contracts. We will not replace the authentication providers or generate a new login system.
-   - Keep the registration one-day expiry and deletion on completion. Keep existing session lifetimes. The generator's permanent-cookie default must not extend expiry.
+   - Keep the registration one-day expiry and delete completed drafts after the notification handoffs. Keep existing session lifetimes. The generator's permanent-cookie default must not extend expiry.
    - The login record does not replace every use of the Rails session hash. Compatibility must be checked before runtime work.
 3. Keep production **external API responses** in Solid Cache, with the same expiry and `GIT-API-HTTP` namespace.
 4. **Retries:** keep or add retries with timing as close as practical to today's effective behaviour. Sentry must be told after the last retry fails. We do not prescribe a blanket ten attempts over four hours.
@@ -64,7 +64,7 @@ We will not add a cache dashboard, and we will not make UNLOGGED tables mandator
 Each step is a separate change.
 
 1. **This ADR and prechecks:** retry schedule, Sentry paths, session-hash compatibility, database capacity and pools, alert and probe wiring.
-2. **Candidate registration table**, then **login session table**, separately. Preserve in-flight sessions and registrations during each switch.
+2. **Candidate registration table**, then **login session table**, separately. Registrations use an out-of-hours hard switch: drain affected jobs on the old release, discard unfinished Redis drafts, then switch web and workers together. There is no live-draft migration or fallback. Preserve in-flight login sessions during the later, separate login-session switch.
 3. **Solid Cache first**, including the external API cache.
 4. **Solid Queue alongside Sidekiq**, with safe pilot jobs. Each schedule has one owner at a time, so recurring jobs never run twice.
 5. **Global adapter and recurring cutover**, then health checks and Mission Control.

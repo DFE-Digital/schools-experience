@@ -39,7 +39,6 @@ describe "Rate limiting" do
       end
       allow(Candidates::Registrations::SendEmailConfirmationJob).to \
         receive(:perform_later)
-      allow(Candidates::Registrations::RegistrationStore.instance).to receive(:store!)
     end
 
     let :registration_session do
