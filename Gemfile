@@ -35,14 +35,16 @@ gem 'propshaft'
 
 # Install Semantic Logger, this is needed to make Logit.io work
 gem 'amazing_print'
-gem 'rails_semantic_logger'
+
+# NB: Do not update rails_semantic_logger to version 5 as it is not compatible with sidekiq 6.5.5
+gem 'rails_semantic_logger', '~> 4.20', '< 5.0'
 
 # Reduces boot times through caching; required in config/boot.rb
 gem 'bootsnap', '>= 1.1.0', require: false
 
 # NB: Do not update Sidekiq beyond version 6.5.5, as newer versions are incompatible
 # with the Redis instance we are using on AKS
-gem "sidekiq", ">= 6.5.5", "< 6.5.11"
+gem "sidekiq", "=6.5.5", "< 6.5.6"
 gem "sidekiq-cron"
 
 # Metrics
