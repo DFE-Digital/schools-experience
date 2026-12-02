@@ -71,6 +71,8 @@ locals {
   } : {}
 
   airbyte_secrets = var.airbyte_enabled ? {
+    AIRBYTE_CLIENT_ID     = module.infrastructure_secrets.map.AIRBYTE-CLIENT-ID
+    AIRBYTE_CLIENT_SECRET = module.infrastructure_secrets.map.AIRBYTE-CLIENT-SECRET
     AIRBYTE_CONFIGURATION = jsonencode({
       SOURCE_ID      = module.airbyte[0].airbyte_source_id
       DESTINATION_ID = module.airbyte[0].airbyte_destination_id
