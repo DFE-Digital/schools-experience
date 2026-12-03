@@ -44,7 +44,7 @@ gem 'bootsnap', '>= 1.1.0', require: false
 
 # NB: Do not update Sidekiq beyond version 6.5.5, as newer versions are incompatible
 # with the Redis instance we are using on AKS
-gem "sidekiq", "=6.5.5", "< 6.5.6"
+gem "sidekiq", "6.5.12"
 gem "sidekiq-cron"
 
 # Metrics
