@@ -94,8 +94,8 @@ RSpec.describe Candidates::SessionsController, type: :request do
 
     context "with a valid code" do
       let!(:session_id_before) do
-        get edit_cookie_preference_path # any request that starts a session
-        cookies["schoolex-test-session"].tap { |id| expect(id).to be_present }
+        get edit_cookie_preference_path
+        cookies["schoolex-test-session"]
       end
 
       before { perform_request }
@@ -105,6 +105,7 @@ RSpec.describe Candidates::SessionsController, type: :request do
       end
 
       it "renews the session ID" do
+        expect(session_id_before).to be_present
         expect(cookies["schoolex-test-session"]).to be_present
         expect(cookies["schoolex-test-session"]).not_to eq(session_id_before)
       end

@@ -27,6 +27,13 @@ A callback where the saved `state` is present but the callback's `state` is
 missing, blank or different is treated as a genuine state mismatch. It is
 reported to Sentry and the user is redirected to the authentication failure page.
 
+### Session renewal after sign-in
+
+After the ID token and school permissions have been verified, the application
+renews the session ID before storing the signed-in user's details. The saved
+`state` and `nonce` are then removed; the nonce remains available until ID token
+verification completes.
+
 ## Organisations, Services, Roles
 
 In addition to Authentication, DfE Sign-in can also handle Authorisation. This
