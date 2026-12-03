@@ -47,6 +47,9 @@ protected
   def current_candidate=(candidate)
     raise UnconfirmedCandidate unless candidate.confirmed?
 
+    # Issue a fresh session ID on sign in to prevent session fixation
+    request.session_options[:renew] = true
+
     self.current_contact = candidate.gitis_contact ||
       assign_gitis_contact(candidate).gitis_contact
 

@@ -66,6 +66,10 @@ module Schools
 
       # now we have the dfe sign-in user uuid and urn in the session, check permissions
       check_role!(userinfo[:dfe_sign_in_user_uuid], userinfo[:dfe_sign_in_org_uuid])
+
+      request.session_options[:renew] = true
+      session.delete(:state)
+      session.delete(:nonce)
       populate_session(userinfo)
 
       redirect_to(session.delete(:return_url) || schools_dashboard_path)
