@@ -59,7 +59,10 @@ module Schools
       client = get_oidc_client
       client.authorization_code = params[:code]
 
-      userinfo = extract_userinfo(client.access_token!)
+      access_token = client.access_token!
+      verify_id_token!(access_token.id_token, session[:nonce])
+
+      userinfo = extract_userinfo(access_token)
 
       # now we have the dfe sign-in user uuid and urn in the session, check permissions
       check_role!(userinfo[:dfe_sign_in_user_uuid], userinfo[:dfe_sign_in_org_uuid])
@@ -116,6 +119,16 @@ module Schools
 
         raise StateMismatchError, message
       end
+    end
+
+    def verify_id_token!(id_token, nonce)
+      IdTokenVerifier.new(
+        host: Rails.configuration.x.oidc_host,
+        client_id: Rails.configuration.x.oidc_client_id
+      ).verify!(id_token, nonce: nonce)
+    rescue IdTokenVerifier::VerificationFailed => e
+      Rails.logger.error("ID token verification failed: #{e.message}")
+      raise AuthFailedError, e.message
     end
 
     def populate_session(extracted_info)
