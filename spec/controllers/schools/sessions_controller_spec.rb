@@ -14,9 +14,16 @@ describe Schools::SessionsController, type: :request do
 
     let(:session_hash) { {} }
 
+    let(:id_token_verifier) { instance_double(Schools::IdTokenVerifier, verify!: true) }
+
     before do
       session_hash[:return_url] = return_url
       session_hash[:state] = state
+      session_hash[:nonce] = 'a-nonce'
+      allow(Schools::IdTokenVerifier).to receive(:new).with(
+        issuer: Rails.configuration.x.oidc_issuer,
+        client_id: Rails.configuration.x.oidc_client_id
+      ).and_return(id_token_verifier)
     end
 
     before do
@@ -79,6 +86,10 @@ describe Schools::SessionsController, type: :request do
         expect(response.body).to redirect_to(return_url)
       end
 
+      specify 'should verify the ID token against the nonce from the session' do
+        expect(id_token_verifier).to have_received(:verify!).with(nil, nonce: 'a-nonce')
+      end
+
       specify 'should save the URN in the session' do
         expect(session[:urn]).to eql(urn)
       end
@@ -130,6 +141,22 @@ describe Schools::SessionsController, type: :request do
                 expect(response.redirect_url).to end_with('schools/errors/auth_failed')
               end
             end
+          end
+        end
+
+        context 'when the ID token fails verification' do
+          before do
+            # discard the sign in already performed by the outer subject!
+            session_hash.clear
+            session_hash.merge!(state: state, nonce: 'a-nonce')
+            allow(id_token_verifier).to receive(:verify!)
+              .and_raise(Schools::IdTokenVerifier::VerificationFailed, 'Nonce does not match')
+            get callback
+          end
+
+          specify 'should not sign the user in and redirect to the error page' do
+            expect(session_hash).not_to include(:current_user, :urn)
+            expect(response.redirect_url).to end_with('schools/errors/auth_failed')
           end
         end
 
