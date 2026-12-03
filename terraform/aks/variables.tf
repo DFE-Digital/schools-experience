@@ -133,3 +133,9 @@ locals {
 
 # pg_airbyte_enabled used in the postgres module
 variable "pg_airbyte_enabled" { default = false }
+
+# wal_threshold is read by the database-replication-monitor workflow, not by terraform
+variable "wal_threshold" {
+  default     = null
+  description = "WAL size in bytes above which the monitor workflow drops the Airbyte replication slot"
+}
