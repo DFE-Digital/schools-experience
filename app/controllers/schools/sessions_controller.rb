@@ -123,7 +123,7 @@ module Schools
 
     def verify_id_token!(id_token, nonce)
       IdTokenVerifier.new(
-        host: Rails.configuration.x.oidc_host,
+        issuer: Rails.configuration.x.oidc_issuer,
         client_id: Rails.configuration.x.oidc_client_id
       ).verify!(id_token, nonce: nonce)
     rescue IdTokenVerifier::VerificationFailed => e

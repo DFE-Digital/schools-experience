@@ -46,6 +46,8 @@ If required Exceptions Notifications can be sent to Sentry.
 
 `DFE_SIGNIN_HOST` - DSI OIDC environment endpoint for authentication. May point to preprod or prod DSI environment.
 
+`DFE_SIGNIN_ISSUER` - Exact OIDC issuer URL for discovery and ID token validation, including any explicit port. Defaults to `https://<configured DFE_SIGNIN_HOST>:443`. The pre-production discovery document advertises `https://pp-oidc.signin.education.gov.uk:443`. Keep `DFE_SIGNIN_HOST` as a hostname; configure the issuer separately if the provider advertises a different URL. Both discovery metadata and the token's `iss` must match this URL exactly.
+
 `DFE_SIGNIN_API_ENABLED` - Enhance the integration using the Sign-in API, also turns on check if the user belongs to multiple organisations, 1 = on, blank = off
 
 `DFE_SIGNIN_API_ROLE_CHECK_ENABLED` - Enables checking the user supplied by DfE Sign-in has the appropriate role over the Organisation supplied by DfE Sign-in

@@ -1,7 +1,7 @@
 require "rails_helper"
 
 describe Schools::IdTokenVerifier do
-  subject(:verifier) { described_class.new(host: host, client_id: client_id) }
+  subject(:verifier) { described_class.new(issuer: issuer, client_id: client_id) }
 
   let(:host) { "oidc.example.com" }
   let(:issuer) { "https://#{host}" }
@@ -20,7 +20,7 @@ describe Schools::IdTokenVerifier do
   end
 
   before do
-    stub_request(:get, "#{issuer}/.well-known/openid-configuration")
+    stub_request(:get, "https://#{host}/.well-known/openid-configuration")
       .to_return(
         status: 200,
         headers: { "Content-Type" => "application/json" },
@@ -39,6 +39,38 @@ describe Schools::IdTokenVerifier do
 
   it "accepts a correctly signed token for this client and nonce" do
     expect(verifier.verify!(id_token, nonce: nonce)).to be true
+  end
+
+  context "when the provider issuer includes the default HTTPS port" do
+    let(:issuer) { "https://#{host}:443" }
+
+    it "accepts a token matching the provider's exact issuer" do
+      expect(verifier.verify!(id_token, nonce: nonce)).to be true
+    end
+
+    context "when discovery advertises a different issuer" do
+      before do
+        stub_request(:get, "https://#{host}/.well-known/openid-configuration")
+          .to_return(
+            status: 200,
+            headers: { "Content-Type" => "application/json" },
+            body: {
+              issuer: "https://another-provider.example.com",
+              authorization_endpoint: "#{issuer}/auth",
+              jwks_uri: "#{issuer}/certs",
+              response_types_supported: %w[code],
+              subject_types_supported: %w[public],
+              id_token_signing_alg_values_supported: %w[RS256]
+            }.to_json
+          )
+      end
+
+      it "rejects the discovery response before fetching signing keys" do
+        expect { verifier.verify!(id_token, nonce: nonce) }
+          .to raise_error(described_class::VerificationFailed, /DiscoveryFailed/)
+        expect(WebMock).not_to have_requested(:get, "#{issuer}/certs")
+      end
+    end
   end
 
   shared_examples "a rejected token" do

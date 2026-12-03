@@ -5,15 +5,15 @@ module Schools
   class IdTokenVerifier
     class VerificationFailed < StandardError; end
 
-    def initialize(host:, client_id:)
-      @host = host
+    def initialize(issuer:, client_id:)
+      @issuer = issuer
       @client_id = client_id
     end
 
     def verify!(id_token, nonce:)
       raise VerificationFailed, "id_token or nonce missing" if id_token.blank? || nonce.blank?
 
-      config = OpenIDConnect::Discovery::Provider::Config.discover!("https://#{@host}")
+      config = OpenIDConnect::Discovery::Provider::Config.discover!(@issuer)
       token = OpenIDConnect::ResponseObject::IdToken.decode(id_token, config)
       token.verify!(issuer: config.issuer, client_id: @client_id, nonce: nonce)
     # InvalidToken inherits from Exception, so it must be listed explicitly

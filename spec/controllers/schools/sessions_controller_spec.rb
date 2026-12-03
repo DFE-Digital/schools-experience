@@ -20,7 +20,10 @@ describe Schools::SessionsController, type: :request do
       session_hash[:return_url] = return_url
       session_hash[:state] = state
       session_hash[:nonce] = 'a-nonce'
-      allow(Schools::IdTokenVerifier).to receive(:new).and_return(id_token_verifier)
+      allow(Schools::IdTokenVerifier).to receive(:new).with(
+        issuer: Rails.configuration.x.oidc_issuer,
+        client_id: Rails.configuration.x.oidc_client_id
+      ).and_return(id_token_verifier)
     end
 
     before do
