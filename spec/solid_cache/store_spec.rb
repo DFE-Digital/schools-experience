@@ -10,6 +10,15 @@ describe SolidCache::Store do
 
   after { travel_back }
 
+  def real_store(name)
+    ActiveSupport::Cache.lookup_store(
+      :solid_cache_store,
+      namespace: "solid-spec:#{name}-#{SecureRandom.hex}",
+      expiry_method: :job,
+      error_handler: ->(method:, returning:, exception:) { raise exception }
+    )
+  end
+
   describe 'cache entries' do
     it 'round trips the types held in the session' do
       payload = {
@@ -51,6 +60,20 @@ describe SolidCache::Store do
       allow(SolidCache::Entry).to receive(:read_multi).and_raise(ActiveRecord::ConnectionNotEstablished)
 
       expect { store.read('k') }.to raise_error(ActiveRecord::ConnectionNotEstablished)
+    end
+
+    it 'reports errors and returns a miss for optional cache stores' do
+      reported = []
+      optional_store = ActiveSupport::Cache.lookup_store(
+        :solid_cache_store,
+        namespace: "solid-spec:optional-#{SecureRandom.hex}",
+        expiry_method: :job,
+        error_handler: ->(method:, returning:, exception:) { reported << exception }
+      )
+      allow(SolidCache::Entry).to receive(:read_multi).and_raise(ActiveRecord::ConnectionNotEstablished)
+
+      expect(optional_store.read('k')).to be_nil
+      expect(reported).to contain_exactly(ActiveRecord::ConnectionNotEstablished)
     end
   end
 
@@ -142,6 +165,36 @@ describe SolidCache::Store do
         expect(registrations.read('uuid')).to eq 'registration'
       end
     end
+
+    it 'keeps every GSE API operation outside the shared-table invalidation path' do
+      api_client = GetIntoTeachingApiClient::ApiClient.new
+      calls = generated_api_calls(api_client)
+
+      api_cache = real_store("api-safety")
+      sessions = real_store("session-safety")
+      registrations = real_store("registration-safety")
+      api_cache.write("api-response", "cached")
+      sessions.write("session-id", "session")
+      registrations.write("registration-id", "registration")
+
+      invalidator = CacheInvalidator.new(
+        ->(_env) { },
+        store: api_cache,
+        base_path: api_client.config.base_path
+      )
+
+      calls.each do |method, path|
+        env = Faraday::Env.new
+        env.method = method.to_s.downcase.to_sym
+        env.url = URI("https://api.example.test#{api_client.config.base_path}#{path}")
+        invalidator.on_request(env)
+      end
+
+      expect(calls.map(&:first)).to include(:POST)
+      expect(api_cache.read("api-response")).to eq "cached"
+      expect(sessions.read("session-id")).to eq "session"
+      expect(registrations.read("registration-id")).to eq "registration"
+    end
   end
 
   describe 'max_age eviction' do
@@ -166,5 +219,70 @@ describe SolidCache::Store do
       # from the first write.
       expect(store.read('rewritten')).to be_nil
     end
+  end
+
+  describe 'Rack::Attack counters and bans' do
+    let(:rack_attack_store) { real_store("rack-attack") }
+    let(:rack_attack_cache) { Rack::Attack::Cache.new(store: rack_attack_store) }
+
+    it 'increments throttle counters and starts a new counter when the window expires' do
+      travel_to(Time.zone.local(2026, 1, 2, 12, 0, 0))
+
+      expect(rack_attack_cache.count("feedback:1.2.3.4", 60)).to eq(1)
+      expect(rack_attack_cache.count("feedback:1.2.3.4", 60)).to eq(2)
+
+      travel 61.seconds
+
+      expect(rack_attack_cache.count("feedback:1.2.3.4", 60)).to eq(1)
+    end
+
+    it 'expires Fail2Ban bans after their configured duration' do
+      allow(Rack::Attack).to receive(:cache).and_return(rack_attack_cache)
+      travel_to(Time.zone.local(2026, 1, 2, 12, 0, 0))
+
+      Rack::Attack::Fail2Ban.filter(
+        "hostile-bots-1.2.3.4",
+        maxretry: 0,
+        findtime: 1.second,
+        bantime: 2.minutes
+      ) { true }
+
+      expect(Rack::Attack::Fail2Ban.banned?("hostile-bots-1.2.3.4")).to be(true)
+
+      travel 2.minutes + 1.second
+
+      expect(Rack::Attack::Fail2Ban.banned?("hostile-bots-1.2.3.4")).to be(false)
+    end
+  end
+
+  def generated_api_calls(api_client)
+    api_client.config.client_side_validation = false
+    calls = []
+    allow(api_client).to receive(:call_api) do |method, path, _options|
+      calls << [method, path]
+      [nil, 200, {}]
+    end
+
+    api_class_names = Dir[Rails.root.join("app", "**", "*.rb")].flat_map do |file|
+      File.read(file).scan(/GetIntoTeachingApiClient::(\w+Api)\b/).flatten
+    end.uniq
+    expect(api_class_names).to match_array(
+      %w[CandidatesApi LookupItemsApi OperationsApi PrivacyPoliciesApi SchoolsExperienceApi]
+    )
+
+    api_class_names.each do |api_class_name|
+      api_class = GetIntoTeachingApiClient.const_get(api_class_name)
+      api_class.instance_methods(false).grep(/_with_http_info$/).each do |method_name|
+        method = api_class.instance_method(method_name)
+        arguments = method.parameters.filter_map do |type, name|
+          next unless type == :req
+
+          name.to_s.include?("ids") ? ["candidate-id"] : "candidate-id"
+        end
+        api_class.new(api_client).public_send(method_name, *arguments)
+      end
+    end
+
+    calls
   end
 end
