@@ -1,4 +1,6 @@
-# Reads and writes registraion sessions to redis under a random key
+# Reads and writes registration sessions in Solid Cache under their UUID.
+# Each write sets a one-day expiry, but Solid Cache's max_age (config/cache.yml)
+# counts from the first write and can evict a registration earlier.
 module Candidates
   module Registrations
     class RegistrationStore
@@ -9,12 +11,8 @@ module Candidates
       class NoKey < StandardError; end
 
       def initialize
-        @namespace = 'registrations'.freeze
-        @ttl = 1.day.to_i
-
-        # Note this is using the same connection as was created during boot
-        # so no need for reconnection params here
-        @redis = REDIS
+        @ttl = 1.day
+        @cache = Rails.application.config.x.registration_cache
       end
 
       def store!(registration_session)
@@ -24,14 +22,11 @@ module Candidates
           raise NoKey, "`registration_session#uuid` can't be blank"
         end
 
-        @redis.set \
-          namespace(key),
-          serialize(registration_session),
-          ex: @ttl
+        @cache.write(key, serialize(registration_session), expires_in: @ttl)
       end
 
       def retrieve!(uuid)
-        value = @redis.get namespace(uuid)
+        value = @cache.read(uuid)
         raise SessionNotFound unless value
 
         deserialize(value)
@@ -40,24 +35,22 @@ module Candidates
       # If we're trying to delete keys that no longer exist we're probably
       # doing something wrong and should find out!
       def delete!(uuid)
-        return_value = delete(uuid)
-        raise SessionNotFound if return_value.zero?
+        raise SessionNotFound unless delete(uuid)
 
         true
       end
 
       def has_registration?(uuid)
-        @redis.exists? namespace(uuid)
+        uuid.present? && @cache.exist?(uuid)
       end
 
     private
 
+      # Solid Cache removes expired rows lazily, so deleting one still reports
+      # success; only a live entry counts as deleted.
       def delete(uuid)
-        @redis.del namespace(uuid)
-      end
-
-      def namespace(key)
-        "#{Rails.env}:#{@namespace}:#{key}"
+        live = has_registration?(uuid)
+        @cache.delete(uuid) && live
       end
 
       def serialize(session)

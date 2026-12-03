@@ -70,3 +70,10 @@
   :feedbacks:
   - reason_for_using_service_explanation
   - unsuccessful_visit_explanation
+  :solid_cache_entries:
+  - id
+  - key
+  - value
+  - created_at
+  - key_hash
+  - byte_size

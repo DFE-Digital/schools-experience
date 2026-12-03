@@ -1,11 +1,13 @@
 require 'rails_helper'
 
 describe Candidates::Registrations::RegistrationStore do
+  include ActiveSupport::Testing::TimeHelpers
+
   subject { described_class.instance }
 
-  let :redis do
-    REDIS
-  end
+  after { travel_back }
+
+  let(:cache) { Rails.application.config.x.registration_cache }
 
   let :session do
     FactoryBot.build :registration_session, uuid: 'sekret'
@@ -16,13 +18,20 @@ describe Candidates::Registrations::RegistrationStore do
       subject.store! session
     end
 
-    it 'stores the key in redis correctly' do
-      expect(redis.get("test:registrations:sekret")).to eq \
-        session.to_json
+    it 'stores the session as json under its uuid' do
+      expect(cache.read('sekret')).to eq session.to_json
     end
 
-    it 'stores the key with the correct ttl' do
-      expect(redis.ttl("test:registrations:sekret")).to eq 86_400
+    it 'keeps the session for a day' do
+      travel 23.hours
+      expect(subject.has_registration?('sekret')).to be true
+      travel 2.hours
+      expect(subject.has_registration?('sekret')).to be false
+    end
+
+    it 'raises rather than reporting success when the write fails' do
+      allow(cache).to receive(:write).and_raise(ActiveRecord::ConnectionNotEstablished)
+      expect { subject.store! session }.to raise_error(ActiveRecord::ConnectionNotEstablished)
     end
   end
 
@@ -56,6 +65,12 @@ describe Candidates::Registrations::RegistrationStore do
       expect(returned).to eq session
     end
 
+    it 'raises once the session has expired' do
+      travel 25.hours
+      expect { subject.retrieve! 'sekret' }.to raise_error \
+        described_class::SessionNotFound
+    end
+
     it 'preserves date times when deserializing' do
       expect(returned.placement_preference.created_at.to_i).to \
         eq session.placement_preference.created_at.to_i
@@ -79,8 +94,21 @@ describe Candidates::Registrations::RegistrationStore do
         subject.delete! "sekret"
       end
 
-      it 'removes the key from redis' do
-        expect(redis.get("test:registrations:sekret")).to be_nil
+      it 'removes the registration' do
+        expect(cache.read('sekret')).to be_nil
+      end
+
+      it 'raises if deleted again' do
+        expect { subject.delete! 'sekret' }.to raise_error \
+          described_class::SessionNotFound
+      end
+    end
+
+    context 'when the registration has expired' do
+      it 'raises' do
+        travel 25.hours
+        expect { subject.delete! 'sekret' }.to raise_error \
+          described_class::SessionNotFound
       end
     end
   end
@@ -93,6 +121,12 @@ describe Candidates::Registrations::RegistrationStore do
     context 'when registration does not exist' do
       it 'returns false' do
         expect(subject.has_registration?('bad-uuid')).to be false
+      end
+    end
+
+    context 'when there is no uuid' do
+      it 'returns false' do
+        expect(subject.has_registration?(nil)).to be false
       end
     end
 

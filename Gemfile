@@ -69,6 +69,7 @@ gem 'daemons'
 # connection_pool 3.0 made keyword-only (raises ArgumentError otherwise).
 gem "connection_pool", "< 3"
 gem "redis", "~> 4.7"
+gem "solid_cache", "~> 1.0"
 
 gem 'kaminari'
 
