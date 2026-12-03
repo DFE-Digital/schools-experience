@@ -94,8 +94,8 @@ RSpec.describe Candidates::SessionsController, type: :request do
 
     context "with a valid code" do
       let!(:session_id_before) do
-        get candidates_signin_path
-        cookies["schoolex-test-session"]
+        get edit_cookie_preference_path # any request that starts a session
+        cookies["schoolex-test-session"].tap { |id| expect(id).to be_present }
       end
 
       before { perform_request }
