@@ -90,6 +90,11 @@ describe Schools::SessionsController, type: :request do
         expect(id_token_verifier).to have_received(:verify!).with(nil, nonce: 'a-nonce')
       end
 
+      specify 'should renew the session ID and discard the one-time state and nonce' do
+        expect(request.session_options[:renew]).to be true
+        expect(session_hash).not_to include(:state, :nonce)
+      end
+
       specify 'should save the URN in the session' do
         expect(session[:urn]).to eql(urn)
       end
@@ -163,7 +168,11 @@ describe Schools::SessionsController, type: :request do
         context 'when authFailedError' do
           let(:code) { nil }
 
-          before { get callback }
+          before do
+            # the outer subject! already consumed the one-time state
+            session_hash[:state] = state
+            get callback
+          end
 
           specify 'should raise AuthFailedError' do
             expect(Rails.logger).to have_received(:error).with(/Login failed/)

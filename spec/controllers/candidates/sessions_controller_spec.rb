@@ -93,10 +93,20 @@ RSpec.describe Candidates::SessionsController, type: :request do
     let(:perform_request) { put candidates_signin_code_path, params: params }
 
     context "with a valid code" do
+      let!(:session_id_before) do
+        get candidates_signin_path
+        cookies["schoolex-test-session"]
+      end
+
       before { perform_request }
 
       it "redirects to dashboard" do
         expect(response).to redirect_to(candidates_dashboard_path)
+      end
+
+      it "renews the session ID" do
+        expect(cookies["schoolex-test-session"]).to be_present
+        expect(cookies["schoolex-test-session"]).not_to eq(session_id_before)
       end
 
       it "creates a confirmed candidate" do
