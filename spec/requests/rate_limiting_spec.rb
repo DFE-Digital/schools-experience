@@ -11,6 +11,48 @@ describe "Rate limiting" do
     end
   end
 
+  describe "candidate verification code endpoints rate limiting" do
+    before do
+      create(:bookings_school, urn: 11_048)
+      allow(GetIntoTeachingApiClient::SchoolsExperienceApi).to receive(:new)
+        .and_return(instance_double(GetIntoTeachingApiClient::SchoolsExperienceApi).tap do |api|
+          allow(api).to receive(:exchange_access_token_for_schools_experience_sign_up).and_raise(GetIntoTeachingApiClient::ApiError)
+        end)
+    end
+
+    def code_params(email)
+      { candidates_verification_code: { code: "123456", email: email, firstname: "A", lastname: "B" } }
+    end
+
+    it_behaves_like "an IP-based rate limited endpoint", "PUT /candidates/signin", 10, 1.minute do
+      def perform_request
+        put candidates_signin_code_path, params: code_params("#{SecureRandom.hex(4)}@example.com"), headers: { "REMOTE_ADDR" => ip }
+      end
+    end
+
+    it_behaves_like "an IP-based rate limited endpoint", "PUT /candidates/verify/:school_id", 10, 1.minute do
+      def perform_request
+        put candidates_registration_verify_code_path(11_048), params: code_params("#{SecureRandom.hex(4)}@example.com"), headers: { "REMOTE_ADDR" => ip }
+      end
+    end
+
+    describe "per email address" do
+      let(:memory_store) { ActiveSupport::Cache.lookup_store(:memory_store) }
+
+      before { allow(Rack::Attack.cache).to receive(:store) { memory_store } }
+
+      it "blocks further guesses for the same email even from different IPs" do
+        5.times do |i|
+          put candidates_signin_code_path, params: code_params("Victim@example.com"), headers: { "REMOTE_ADDR" => "10.0.0.#{i}" }
+          expect(response.status).not_to eq(301)
+        end
+
+        put candidates_signin_code_path, params: code_params("victim@example.com "), headers: { "REMOTE_ADDR" => "10.0.1.1" }
+        expect(response.status).to eq(301)
+      end
+    end
+  end
+
   describe "when the rate limit store is unavailable" do
     before do
       allow(Rack::Attack.cache).to receive(:count).and_raise(Errno::ETIMEDOUT)
