@@ -12,12 +12,20 @@ describe "Rate limiting" do
   end
 
   describe "candidate verification code endpoints rate limiting" do
+    let(:verification_api) { instance_double(GetIntoTeachingApiClient::SchoolsExperienceApi) }
+    let(:registration_session) { build(:registration_session, urn: 11_048, with: %i[personal_information]) }
+
     before do
       create(:bookings_school, urn: 11_048)
+      allow(verification_api).to receive(:exchange_access_token_for_schools_experience_sign_up)
+        .and_raise(GetIntoTeachingApiClient::ApiError)
       allow(GetIntoTeachingApiClient::SchoolsExperienceApi).to receive(:new)
-        .and_return(instance_double(GetIntoTeachingApiClient::SchoolsExperienceApi).tap do |api|
-          allow(api).to receive(:exchange_access_token_for_schools_experience_sign_up).and_raise(GetIntoTeachingApiClient::ApiError)
-        end)
+        .and_return(verification_api)
+      allow(Candidates::Registrations::SignInsController).to receive(:new).and_wrap_original do |original, *args|
+        original.call(*args).tap do |controller|
+          allow(controller).to receive(:current_registration).and_return(registration_session)
+        end
+      end
     end
 
     def code_params(email)
@@ -36,7 +44,21 @@ describe "Rate limiting" do
       end
     end
 
+    it_behaves_like "an IP-based rate limited endpoint", "PUT /candidates/signin.html", 10, 1.minute do
+      def perform_request
+        put candidates_signin_code_path(format: :html), params: code_params("#{SecureRandom.hex(4)}@example.com"), headers: { "REMOTE_ADDR" => ip }
+      end
+    end
+
+    it_behaves_like "an IP-based rate limited endpoint", "GET /candidates/verify/:school_id/:token/:uuid", 10, 1.minute do
+      def perform_request
+        get candidates_registration_verify_path(11_048, "token", "uuid"), params: code_params("#{SecureRandom.hex(4)}@example.com"), headers: { "REMOTE_ADDR" => ip }
+      end
+    end
+
     describe "per email address" do
+      include ActiveSupport::Testing::TimeHelpers
+
       let(:memory_store) { ActiveSupport::Cache.lookup_store(:memory_store) }
 
       before { allow(Rack::Attack.cache).to receive(:store) { memory_store } }
@@ -49,6 +71,32 @@ describe "Rate limiting" do
 
         put candidates_signin_code_path, params: code_params("victim@example.com "), headers: { "REMOTE_ADDR" => "10.0.1.1" }
         expect(response.status).to eq(301)
+      end
+
+      it "shares the email limit between sign-in and registration verification routes" do
+        5.times do |i|
+          put candidates_signin_code_path, params: code_params("Victim@example.com"), headers: { "REMOTE_ADDR" => "10.0.0.#{i}" }
+          expect(response).to have_http_status(:ok)
+        end
+
+        get candidates_registration_verify_path(11_048, "token", "uuid"),
+            params: code_params("victim@example.com "),
+            headers: { "REMOTE_ADDR" => "10.0.1.1" }
+
+        expect(response).to redirect_to("/429")
+        expect(verification_api).to have_received(:exchange_access_token_for_schools_experience_sign_up).exactly(5).times
+      end
+
+      it "allows verification again after the 15-minute email window" do
+        6.times do |i|
+          put candidates_signin_code_path, params: code_params("victim@example.com"), headers: { "REMOTE_ADDR" => "10.0.0.#{i}" }
+        end
+        expect(response).to redirect_to("/429")
+
+        travel 15.minutes + 1.second
+        put candidates_signin_code_path, params: code_params("victim@example.com"), headers: { "REMOTE_ADDR" => "10.0.1.1" }
+
+        expect(response).to have_http_status(:ok)
       end
     end
   end

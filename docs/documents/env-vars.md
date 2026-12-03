@@ -102,6 +102,14 @@ REDIS_URL - url for Redis server, defaults to local Redis server
 
 ## Other
 
+Candidate verification-code attempts share limits of 10 requests per minute per
+IP address and 5 requests per 15 minutes per email address across sign-in and
+registration verification routes. Email addresses are trimmed and lowercased
+for counting. Throttled requests redirect to `/429`.
+
+`SKIP_REQ_LIMITS` - Disables request throttles when set to `true`, `yes` or `1`.
+Leave unset to enforce the verification-code limits.
+
 `CANDIDATE_URN_WHITELIST` - Comma separated whitelist of school URNS which will always be shown in the search results.
 
 `SECRET_KEY_BASE` - Key used by Rails to verify the integrity of signed cookies.

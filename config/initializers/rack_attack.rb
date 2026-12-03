@@ -10,11 +10,12 @@ module Rack
 
     FAIL2BAN_REGEX = Regexp.union(FAIL2BAN_LIST).freeze
 
-    # Endpoints that check a candidate's 6 digit verification code
-    VERIFICATION_CODE_PATH = %r{\A/candidates/(signin|verify/[^/]+)/?\z}
+    VERIFICATION_CODE_PATH = %r{\A/candidates/(signin(?:\.[^/]+)?|verify/[^/]+)/?\z}
+    VERIFICATION_LINK_PATH = %r{\A/candidates/verify/[^/]+/[^/]+/[^/]+/?\z}
 
     def self.verification_code_attempt?(req)
-      req.put? && req.path.match?(VERIFICATION_CODE_PATH)
+      (req.put? && req.path.match?(VERIFICATION_CODE_PATH)) ||
+        (req.get? && req.path.match?(VERIFICATION_LINK_PATH))
     end
 
     unless ENV["SKIP_REQ_LIMITS"].to_s.in? %w[true yes 1]
@@ -27,12 +28,7 @@ module Rack
       throttle("registrations/confirmation_email req/ip", limit: 3, period: 1.minute) do |req|
         req.ip if req.post? && req.path.match?(/registrations\/confirmation_email/)
       end
-    end
-
-    unless ENV["SKIP_REQ_LIMITS"].to_s.in? %w[true yes 1]
-      # Limit guessing of the 6 digit sign in code, by IP (10rpm) and by the
-      # email address being signed in to (5 per 15 minutes) so that the
-      # attempts can't be spread across many IPs.
+      # Share limits across all routes that exchange a six-digit code.
       throttle("candidates/verification_code req/ip", limit: 10, period: 1.minute) do |req|
         req.ip if verification_code_attempt?(req)
       end
