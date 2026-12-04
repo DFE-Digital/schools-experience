@@ -14,7 +14,7 @@ module Candidates
 
         if candidate_signed_in?
           RegistrationStore.instance.store! current_registration
-          redirect_to candidates_confirm_path uuid: current_registration.uuid
+          redirect_to candidates_registrations_placement_request_path uuid: current_registration.uuid
         else
           send_confirmation_email
         end

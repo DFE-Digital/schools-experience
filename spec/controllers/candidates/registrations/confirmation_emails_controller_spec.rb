@@ -108,7 +108,7 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
 
         it "redirects to the placement_request page" do
           expect(response).to redirect_to \
-            candidates_confirm_path registration_session.uuid
+            candidates_registrations_placement_request_path registration_session.uuid
         end
       end
     end
@@ -143,7 +143,7 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
 
       it 'redirects to the placement_request page' do
         expect(response).to redirect_to \
-          candidates_confirm_path registration_session.uuid
+          candidates_registrations_placement_request_path registration_session.uuid
       end
     end
   end

@@ -34,7 +34,7 @@ describe Candidates::Registrations::SendEmailConfirmationJob, type: :job do
         email_address: registration_session.email,
         personalisation: {
           school_name: registration_session.school_name,
-          confirmation_link: 'https://www.example.com/candidates/confirm/some-uuid'
+          confirmation_link: 'https://www.example.com/candidates/registrations/placement_requests/some-uuid'
         }
     end
   end

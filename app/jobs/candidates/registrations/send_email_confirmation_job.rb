@@ -17,7 +17,7 @@ module Candidates
     private
 
       def confirmation_link(uuid, host)
-        Rails.application.routes.url_helpers.candidates_confirm_url \
+        Rails.application.routes.url_helpers.candidates_registrations_placement_request_url \
           uuid: uuid,
           host: host
       end
