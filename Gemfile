@@ -67,7 +67,7 @@ gem 'daemons'
 # Pinned to < 3 until Sidekiq is upgraded to 7.x. Sidekiq 6.5.5's scheduler
 # calls ConnectionPool::TimedStack#pop with a positional arg, which
 # connection_pool 3.0 made keyword-only (raises ArgumentError otherwise).
-gem "connection_pool", "< 4"
+gem "connection_pool", "< 3"
 gem "redis", "~> 4.7"
 gem "solid_cache", "~> 1.0"
 
