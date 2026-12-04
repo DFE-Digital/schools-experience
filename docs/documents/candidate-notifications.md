@@ -1,5 +1,26 @@
 # Candidate notifications
 
+## Request confirmation emails
+
+The link in a candidate's confirmation email opens a read-only page at
+`/candidates/registrations/placement_requests/:uuid`. Existing email links at
+`/candidates/confirm/:uuid` open the same page. Both GET routes use
+`Candidates::Registrations::PlacementRequestConfirmationsController#show`.
+Neither GET submits the request or signs the candidate in.
+
+The candidate must select **Confirm and send request** to submit a POST to
+`/candidates/registrations/placement_requests`, with the registration UUID in
+the form. They
+can select **Do not send this request** to return to the service start page
+without submitting, or simply close the page.
+
+Once both notification jobs have been queued,
+the registration is deleted. A placement request job whose registration is
+missing or expired is discarded rather than retried; other errors retain the
+normal job retry behaviour.
+
+## Service start page notification
+
 The service can display a notification on the service start page. The notification is displayed above the content of the page and below the GOV UK header and phase banner.
 
 The content can be edited from within the template [app/views/shared/candidates/_alert_notification.html.erb](../../app/views/shared/candidates/_alert_notification.html.erb).

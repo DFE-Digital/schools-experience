@@ -41,7 +41,7 @@ describe Candidates::Registrations::PlacementRequestsController, type: :request 
     context 'when uuid not found' do
       before do
         placement_request_count
-        get "/candidates/confirm/bad-uuid"
+        post "/candidates/registrations/placement_requests", params: { uuid: "bad-uuid" }
       end
 
       it "doesn't create a new PlacementRequest" do
@@ -62,9 +62,9 @@ describe Candidates::Registrations::PlacementRequestsController, type: :request 
     context 'when uuid found' do
       context 'when registration job already enqueued' do
         before do
-          get "/candidates/confirm/#{uuid}"
+          post "/candidates/registrations/placement_requests", params: { uuid: uuid }
           placement_request_count
-          get "/candidates/confirm/#{uuid}"
+          post "/candidates/registrations/placement_requests", params: { uuid: uuid }
         end
 
         it "doesn't create a new PlacementRequest" do
@@ -90,7 +90,7 @@ describe Candidates::Registrations::PlacementRequestsController, type: :request 
         shared_examples 'a successful create' do
           before do
             placement_request_count
-            get "/candidates/confirm/#{uuid}"
+            post "/candidates/registrations/placement_requests", params: { uuid: uuid }
           end
 
           let :stored_registration_session do
@@ -170,7 +170,7 @@ describe Candidates::Registrations::PlacementRequestsController, type: :request 
             Candidates::Registrations::RegistrationStore.instance.store! \
               incomplete_registration_session
 
-            get "/candidates/confirm/#{incomplete_registration_session.uuid}"
+            post "/candidates/registrations/placement_requests", params: { uuid: incomplete_registration_session.uuid }
           end
 
           it 'redirects to the first missing step' do
