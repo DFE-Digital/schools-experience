@@ -4,8 +4,9 @@
 
 The link in a candidate's confirmation email opens a read-only page at
 `/candidates/registrations/placement_requests/:uuid`. Existing email links at
-`/candidates/confirm/:uuid` open the same page. Neither GET submits the request
-or signs the candidate in.
+`/candidates/confirm/:uuid` open the same page. Both GET routes use
+`Candidates::Registrations::PlacementRequestConfirmationsController#show`.
+Neither GET submits the request or signs the candidate in.
 
 The candidate must select **Confirm and send request** to submit a POST. They
 can select **Do not send this request** to return to the service start page
