@@ -3,7 +3,7 @@
   "private": true,
   "dependencies": {
     "@babel/core": "7",
-    "@babel/preset-env": "7",
+    "@babel/preset-env": "8",
     "@googlemaps/js-api-loader": "^1.16.8",
     "@hotwired/stimulus": "^3.2.2",
     "@stimulus/polyfills": "^2.0.0",
