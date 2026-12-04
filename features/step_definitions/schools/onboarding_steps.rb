@@ -233,7 +233,7 @@ end
 
 Then "I should see a validation error message" do
   within '.govuk-error-summary' do
-    expect(page).to have_content 'There is a problem'
+    expect(page).to have_text 'There is a problem'
   end
 end
 
@@ -340,7 +340,7 @@ Then "the age range should match what I entered in the wizard" do
       secondary: 'Secondary (11 to 16)',
       college: '16 to 18'
     }.each do |k, v|
-      expect(page).to have_content(v) if @school.school_profile.phases_list.public_send("#{k}?")
+      expect(page).to have_text(v) if @school.school_profile.phases_list.public_send("#{k}?")
     end
   end
 end
@@ -348,14 +348,14 @@ end
 Then "all of the subjects I entered should be listed" do
   within "#school-subjects" do
     @school.school_profile.subject_ids.each do |subject_id|
-      expect(page).to have_content(Bookings::Subject.find(subject_id).name)
+      expect(page).to have_text(Bookings::Subject.find(subject_id).name)
     end
   end
 end
 
 Then "I should see the teacher training info I entered in the wizard" do
   within '#teacher-training' do
-    expect(page).to have_content \
+    expect(page).to have_text \
       @school.school_profile.teacher_training.teacher_training_details
 
     expect(page).to have_link "Find out more about our teacher training",
@@ -371,19 +371,19 @@ end
 
 Then "the DBS Check information in the sidebar should match the information entered in the wizard" do
   within "#dbs-check-info-sidebar" do
-    expect(page).to have_content "Yes. Always require DBS check"
+    expect(page).to have_text "Yes. Always require DBS check"
   end
 end
 
 Then "I should see the fee information I entered in the wizard" do
   within "#other-fee-info" do
-    expect(page).to have_content "£300.00 Daily, Gold sovereigns\nFalconry lessons"
+    expect(page).to have_text "£300.00 Daily, Gold sovereigns\nFalconry lessons"
   end
 end
 
 Then "I should see the dress code policy information I entered in the wizard" do
   within "#dress-code" do
-    expect(page).to have_content "Business dress\nMust have nice hat"
+    expect(page).to have_text "Business dress\nMust have nice hat"
   end
 end
 

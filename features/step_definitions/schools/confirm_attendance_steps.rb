@@ -17,9 +17,9 @@ Then("the correct data should be present in each row") do
   contact = api.get_schools_experience_sign_up(@first_booking.contact_uuid)
 
   within("table > tbody > tr[data-booking-id='#{@first_booking.id}']") do
-    expect(page).to have_content(contact.full_name)
-    expect(page).to have_content(@first_booking.date.to_formatted_s(:govuk))
-    expect(page).to have_content(@first_booking.bookings_subject.name)
+    expect(page).to have_text(contact.full_name)
+    expect(page).to have_text(@first_booking.date.to_formatted_s(:govuk))
+    expect(page).to have_text(@first_booking.bookings_subject.name)
   end
 end
 

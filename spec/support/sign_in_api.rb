@@ -1,5 +1,6 @@
 shared_context "when the sign-in API is enabled" do
   let(:enable_signin_api) { true }
+
   before do
     allow(Schools::DFESignInAPI::Client).to \
       receive(:enabled?) { enable_signin_api }

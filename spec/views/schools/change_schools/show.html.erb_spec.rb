@@ -49,8 +49,8 @@ describe 'schools/change_schools/show', type: :view do
       end
 
       specify 'the no school should be selected' do
-        expect(rendered).not_to \
-          have_css "input[type='radio'][checked='checked']"
+        expect(rendered).to \
+          have_no_css "input[type='radio'][checked='checked']"
       end
     end
   end

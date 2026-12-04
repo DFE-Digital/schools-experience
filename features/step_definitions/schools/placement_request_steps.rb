@@ -217,7 +217,7 @@ end
 
 Then("the viewed requests should have no status") do
   within('table#placement-requests') do
-    expect(page).not_to have_css('.govuk-tag')
+    expect(page).to have_no_css('.govuk-tag')
   end
 end
 

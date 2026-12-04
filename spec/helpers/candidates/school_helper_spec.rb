@@ -99,8 +99,8 @@ RSpec.describe Candidates::SchoolHelper, type: :helper do
 
         it 'includes but not bolden unmatched subjects' do
           [first_subject, third_subject].each do |subj|
-            expect(output).to have_content(subj.name)
-            expect(output).not_to have_css('strong', text: subj.name)
+            expect(output).to have_text(subj.name)
+            expect(output).to have_no_css('strong', text: subj.name)
           end
         end
       end
@@ -351,13 +351,13 @@ RSpec.describe Candidates::SchoolHelper, type: :helper do
       let(:school) { create(:bookings_placement_date, virtual: true).bookings_school }
 
       it { is_expected.to have_css "strong", text: "Virtual" }
-      it { is_expected.not_to have_css "strong", text: "In school" }
+      it { is_expected.to have_no_css "strong", text: "In school" }
     end
 
     context "with a school that has inschool placements" do
       let(:school) { create(:bookings_placement_date, virtual: false).bookings_school }
 
-      it { is_expected.not_to have_css "strong", text: "Virtual" }
+      it { is_expected.to have_no_css "strong", text: "Virtual" }
       it { is_expected.to have_css "strong", text: "In school" }
     end
 

@@ -1,7 +1,7 @@
 Then("I should see my name in the phase banner") do
   # the name is set in School::InsecureSessionsController
   within('.govuk-phase-banner') do
-    expect(page).to have_content('Martin Prince')
+    expect(page).to have_text('Martin Prince')
   end
 end
 

@@ -33,7 +33,7 @@ RSpec.describe "candidates/schools/show", type: :view do
 
     context 'with availability' do
       it "doesn't have a banner to promote the search page" do
-        expect(rendered).not_to have_css("div.govuk-inset-text > a", text: 'Search for schools offering school experience')
+        expect(rendered).to have_no_css("div.govuk-inset-text > a", text: 'Search for schools offering school experience')
       end
     end
 
@@ -65,8 +65,8 @@ RSpec.describe "candidates/schools/show", type: :view do
     end
 
     it "doesn't render the imported flex dates" do
-      expect(rendered).not_to have_css("#placement-availability")
-      expect(rendered).not_to have_css("#school-experience-type")
+      expect(rendered).to have_no_css("#placement-availability")
+      expect(rendered).to have_no_css("#school-experience-type")
     end
   end
 end

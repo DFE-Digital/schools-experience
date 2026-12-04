@@ -94,7 +94,7 @@ When("I select {string} in/from the {string} select box") do |option, label_text
 end
 
 When("I select {string} in/from the {string} radio buttons") do |option, label_text|
-  within find('fieldset', text: label_text) do
+  within 'fieldset', text: label_text do
     choose option
   end
   delay_page_load
@@ -145,7 +145,7 @@ end
 Then("the results page should include a warning that my search radius was expanded") do
   within('#results li.expanded-search-radius') do
     expect(page).to have_css('h3', text: '0 results found within 5 miles')
-    expect(page).to have_content('However, we did find the following schools nearby:')
+    expect(page).to have_text('However, we did find the following schools nearby:')
   end
 end
 
@@ -160,8 +160,8 @@ end
 Then("the results page should include a warning that no results were found") do
   within('#results li.expanded-search-radius') do
     expect(page).to have_css('h3', text: '0 results found within 5 miles')
-    expect(page).to have_content("Not all schools in your area have signed up to use this website.")
-    expect(page).to have_content("To find out about arranging school experience with schools who are not yet on this website visit")
+    expect(page).to have_text("Not all schools in your area have signed up to use this website.")
+    expect(page).to have_text("To find out about arranging school experience with schools who are not yet on this website visit")
   end
 end
 
