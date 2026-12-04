@@ -5,6 +5,11 @@ on:
   push:
     branches: [master]
 
+concurrency:
+  # Serialize whole pipelines so deployments cannot overtake each other.
+  group: build_and_deploy_${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
   deployments: write
