@@ -1,8 +1,8 @@
 # Sessions and unfinished candidate registrations are cached in Solid Cache,
 # which stores them in the primary database. Each use gets its own store
 # instance and namespace, but they share one solid_cache_entries table, so
-# eviction (config/cache.yml) and a cache clear apply to both. Rails.cache stays
-# on Redis.
+# eviction (config/cache.yml) and a cache clear apply to all of them. In deployed
+# environments Rails.cache and the API client cache use this same table.
 #
 # Storage errors are raised rather than logged and ignored: a failed session or
 # registration write must not look like a successful one.
