@@ -169,10 +169,10 @@ Rails.application.routes.draw do
     get '/dashboard', to: redirect('/candidates')
 
     # email confirmation link
-    get 'confirm/:uuid', to: 'registrations/placement_requests#confirm', as: :confirm
+    get 'confirm/:uuid', to: 'registrations/placement_request_confirmations#show', as: :confirm
 
     namespace :registrations do
-      get 'placement_requests/:uuid', to: 'placement_requests#confirm', as: :placement_request
+      get 'placement_requests/:uuid', to: 'placement_request_confirmations#show', as: :placement_request
       post 'placement_requests/:uuid', to: 'placement_requests#create'
     end
 

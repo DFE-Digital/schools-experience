@@ -7,21 +7,6 @@ module Candidates
         @school_name = Bookings::School.find_by!(urn: params[:school_id]).name
       end
 
-      def confirm
-        registration_session = RegistrationStore.instance.retrieve! params[:uuid]
-
-        if registration_session.completed?
-          redirect_to candidates_school_registrations_placement_request_path(
-            registration_session.school, uuid: registration_session.uuid
-          )
-        else
-          @uuid = registration_session.uuid
-          @school_name = registration_session.school_name
-        end
-      rescue RegistrationStore::SessionNotFound
-        render :session_expired
-      end
-
       def create
         registration_session = nil
         RegistrationStore.instance.with_lock(params[:uuid]) do
