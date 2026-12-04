@@ -75,6 +75,18 @@ describe SolidCache::Store do
       expect(optional_store.read('k')).to be_nil
       expect(reported).to contain_exactly(ActiveRecord::ConnectionNotEstablished)
     end
+
+    it 'rolls back registration writes with the primary database transaction' do
+      registrations = builder.call('registrations-transaction', in_memory: false)
+      registrations.write('uuid', 'incomplete')
+
+      ActiveRecord::Base.transaction(requires_new: true) do
+        registrations.write('uuid', 'completed')
+        raise ActiveRecord::Rollback
+      end
+
+      expect(registrations.read('uuid')).to eq('incomplete')
+    end
   end
 
   describe 'session middleware' do

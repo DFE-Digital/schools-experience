@@ -28,6 +28,18 @@ feature 'Candidate Registrations (via the API)', type: :feature do
   end
 
   feature 'Candidate Registration' do
+    scenario 'leaving the confirmation page without sending a request' do
+      Candidates::Registrations::RegistrationStore.instance.store!(registration_session)
+      visit "/candidates/confirm/#{registration_session.uuid}"
+
+      expect(page).to have_text('Confirm your school experience request')
+      click_link 'Do not send this request'
+
+      expect(page).to have_current_path(candidates_root_path)
+      expect(Bookings::PlacementRequest.count).to eq(0)
+      expect(Candidates::Registrations::RegistrationStore.instance.retrieve!(uuid)).not_to be_completed
+    end
+
     context 'with unknown Contact' do
       include_context "when the API candidate does not match back"
 
@@ -230,8 +242,9 @@ feature 'Candidate Registrations (via the API)', type: :feature do
     click_button button_text
     # Check they see a success message (changes for new/existing users)
     new_user_success = /We've sent a link to the following email address/
-    existing_user_success = /What happens next/
+    existing_user_success = /Confirm your school experience request/
     expect(page.text).to match %r{(#{new_user_success})|(#{existing_user_success})}
+    click_button 'Confirm and send request' if page.has_button?('Confirm and send request')
   end
 
   def complete_email_confirmation_step
@@ -240,6 +253,7 @@ feature 'Candidate Registrations (via the API)', type: :feature do
 
     # Click email confirmation link
     visit "/candidates/confirm/#{registration_session.uuid}"
+    click_button 'Confirm and send request'
   end
 
   def visit_candidate_dashboard_step
