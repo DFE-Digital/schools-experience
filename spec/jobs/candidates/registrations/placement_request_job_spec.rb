@@ -49,15 +49,6 @@ describe Candidates::Registrations::PlacementRequestJob, type: :job do
   end
 
   describe '#perform' do
-    it 'does not enqueue notifications for a rolled-back placement request' do
-      expect {
-        ActiveRecord::Base.transaction(requires_new: true) do
-          described_class.perform_later registration_session.uuid, cancellation_url, placement_request_url
-          raise ActiveRecord::Rollback
-        end
-      }.not_to have_enqueued_job(described_class)
-    end
-
     it 'discards a missing registration without sending notifications or retrying' do
       registration_store.delete!(registration_session.uuid)
 

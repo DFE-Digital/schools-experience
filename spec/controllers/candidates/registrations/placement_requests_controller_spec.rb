@@ -38,21 +38,6 @@ describe Candidates::Registrations::PlacementRequestsController, type: :request 
       @placement_request_count = Bookings::PlacementRequest.count
     end
 
-    it 'reads the completion state after acquiring the registration lock' do
-      store = Candidates::Registrations::RegistrationStore.instance
-      allow(store).to receive(:with_lock).with(uuid).and_wrap_original do |original, key, &block|
-        registration_session.flag_as_completed!
-        store.store!(registration_session)
-        original.call(key, &block)
-      end
-
-      expect {
-        post "/candidates/registrations/placement_requests/#{uuid}"
-      }.not_to change(Bookings::PlacementRequest, :count)
-
-      expect(Candidates::Registrations::PlacementRequestJob).not_to have_received(:perform_later)
-    end
-
     context 'when uuid not found' do
       before do
         placement_request_count

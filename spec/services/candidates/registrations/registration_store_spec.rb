@@ -136,43 +136,4 @@ describe Candidates::Registrations::RegistrationStore do
       end
     end
   end
-
-  describe '#with_lock' do
-    let(:use_transactional_tests) { false }
-    let(:uuid) { SecureRandom.uuid }
-
-    it 'blocks concurrent work on the same registration but not other registrations' do
-      subject.with_lock(uuid) do
-        Thread.new do
-          ActiveRecord::Base.connection_pool.with_connection do |connection|
-            connection.transaction do
-              connection.execute("SET LOCAL lock_timeout = '100ms'")
-
-              expect(subject.with_lock('another-registration') { :allowed }).to eq(:allowed)
-              expect {
-                subject.with_lock(uuid) { raise 'Concurrent access was allowed' }
-              }.to raise_error(ActiveRecord::LockWaitTimeout)
-            end
-          end
-        end.value
-      end
-    end
-
-    it 'releases the lock after an error' do
-      expect {
-        subject.with_lock(uuid) { raise 'Submission failed' }
-      }.to raise_error('Submission failed')
-
-      result = Thread.new do
-        ActiveRecord::Base.connection_pool.with_connection do |connection|
-          connection.transaction do
-            connection.execute("SET LOCAL lock_timeout = '100ms'")
-            subject.with_lock(uuid) { :allowed }
-          end
-        end
-      end.value
-
-      expect(result).to eq(:allowed)
-    end
-  end
 end

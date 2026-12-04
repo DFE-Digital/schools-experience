@@ -8,11 +8,8 @@ module Candidates
       end
 
       def create
-        registration_session = nil
-        RegistrationStore.instance.with_lock(params[:uuid]) do
-          registration_session = RegistrationStore.instance.retrieve! params[:uuid]
-          submit_request(registration_session) unless registration_session.completed?
-        end
+        registration_session = RegistrationStore.instance.retrieve! params[:uuid]
+        submit_request(registration_session) unless registration_session.completed?
 
         redirect_to candidates_school_registrations_placement_request_path \
           registration_session.school,
