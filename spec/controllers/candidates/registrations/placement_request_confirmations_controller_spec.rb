@@ -39,7 +39,7 @@ describe Candidates::Registrations::PlacementRequestConfirmationsController, typ
         page = Capybara.string(response.body)
         expect(page).to have_css('h1', text: 'Confirm your school experience request')
         expect(page).to have_text(school.name)
-        expect(page).to have_css("form[action='#{candidates_registrations_placement_request_path(uuid)}'][method='post']")
+        expect(page).to have_css("form[action='#{candidates_registrations_placement_requests_path}'][method='post']")
         expect(page).to have_button('Confirm and send request')
         expect(page).to have_link('Do not send this request', href: candidates_root_path)
         expect(Bookings::Candidate.count).to eq(0)
