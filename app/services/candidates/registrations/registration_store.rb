@@ -44,18 +44,6 @@ module Candidates
         uuid.present? && @cache.exist?(uuid)
       end
 
-      # Serialize confirmation and notification delivery for one registration.
-      # A transaction-scoped lock is released even when the process fails.
-      def with_lock(uuid)
-        ActiveRecord::Base.connection_pool.with_connection do |connection|
-          connection.transaction do
-            key = connection.quote("registration:#{uuid}")
-            connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(#{key}, 0))")
-            yield
-          end
-        end
-      end
-
     private
 
       # Solid Cache removes expired rows lazily, so deleting one still reports

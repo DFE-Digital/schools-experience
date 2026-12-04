@@ -12,10 +12,7 @@ The candidate must select **Confirm and send request** to submit a POST. They
 can select **Do not send this request** to return to the service start page
 without submitting, or simply close the page.
 
-Confirmation and notification delivery take a PostgreSQL transaction-scoped
-advisory lock for the registration UUID. This serializes duplicate submissions
-and duplicate notification jobs. The placement request job is queued only after
-the confirmation transaction commits. Once both notification jobs have been queued,
+Once both notification jobs have been queued,
 the registration is deleted. A placement request job whose registration is
 missing or expired is discarded rather than retried; other errors retain the
 normal job retry behaviour.
