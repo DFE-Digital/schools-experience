@@ -34,7 +34,7 @@ Given("I have changed a booking date") do
 end
 
 Then("the page should contain the new booking date") do
-  expect(page).to have_content(@new_date.to_formatted_s(:govuk))
+  expect(page).to have_text(@new_date.to_formatted_s(:govuk))
 end
 
 Then("there should be a link to the {string} screen") do |string|

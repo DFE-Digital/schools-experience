@@ -62,13 +62,13 @@ Then("it should contain some useful information about the process") do
       "Some schools charge fees",
       "receive tailored advice about becoming a teacher",
     ].each do |snippet|
-      expect(page).to have_content(snippet)
+      expect(page).to have_text(snippet)
     end
   end
 end
 
 Then("there should be no {string} link in the phase banner") do |link|
   within('.govuk-phase-banner') do
-    expect(page).not_to have_link(link)
+    expect(page).to have_no_link(link)
   end
 end

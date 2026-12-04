@@ -63,7 +63,7 @@ Given "I have previously selected {string}" do |subject_name|
   click_button('Publish placement date')
 
   expect(page).to have_current_path(path_for('placement dates'))
-  expect(page).to have_content(subject_name)
+  expect(page).to have_text(subject_name)
 end
 
 Given("I uncheck all dates") do
@@ -173,9 +173,9 @@ Then "my date should be listed" do
 end
 
 Then("there should be no subject specificity option") do
-  expect(page).not_to have_text('Is this date available for all the subjects you offer?')
+  expect(page).to have_no_text('Is this date available for all the subjects you offer?')
 end
 
 Then("there should be a subject specificity option") do
-  expect(page).not_to have_css('label', text: 'Is this date available for all the subjects you offer?')
+  expect(page).to have_no_css('label', text: 'Is this date available for all the subjects you offer?')
 end

@@ -29,7 +29,7 @@ describe 'schools/dashboards/show', type: :view do
     end
 
     specify 'the page should have no change school link' do
-      expect(subject).not_to have_link('Change school')
+      expect(subject).to have_no_link('Change school')
     end
   end
 end

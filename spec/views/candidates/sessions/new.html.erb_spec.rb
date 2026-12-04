@@ -15,7 +15,7 @@ RSpec.describe "candidates/sessions/new", type: :view do
       expect(rendered).to have_css('p', text: /we will send you a code/i)
       expect(rendered).to have_css("form")
       expect(rendered).to have_css("input[name=\"candidates_session[email]\"]")
-      expect(rendered).not_to have_css(".govuk-form-group--error")
+      expect(rendered).to have_no_css(".govuk-form-group--error")
     end
   end
 

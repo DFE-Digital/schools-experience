@@ -4,7 +4,7 @@ When "I am on the reject placement request page" do
 end
 
 Then("the following text should be present:") do |string|
-  expect(page).to have_content(string)
+  expect(page).to have_text(string)
 end
 
 Given("I have entered a reason in the cancellation reasons text area") do
@@ -17,24 +17,24 @@ end
 
 Then("I should see a preview of what I have entered") do
   within '#rejection-details' do
-    expect(page).to have_content 'You asked us to cancel your request'
+    expect(page).to have_text 'You asked us to cancel your request'
   end
 
   within '#extra-details' do
-    expect(page).to have_content "It's a popular school"
+    expect(page).to have_text "It's a popular school"
   end
 end
 
 Then("I should see my custom cancellation reason") do
-  expect(page).to have_content(@filled_in_value)
+  expect(page).to have_text(@filled_in_value)
 end
 
 Then("I should see the details I entered") do
   within '#rejection-details' do
-    expect(page).to have_content 'The school is full'
+    expect(page).to have_text 'The school is full'
   end
 
   within '#extra-details' do
-    expect(page).to have_content "It's a popular school"
+    expect(page).to have_text "It's a popular school"
   end
 end
