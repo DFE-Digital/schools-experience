@@ -1,12 +1,24 @@
 # Solid Cache lives in the primary database (no separate cache database).
-# Rows are deleted by max_age and max_size only, never by an entry's
+# Rows are deleted by max_age, max_size, or max_entries, never by an entry's
 # expires_in (an expired entry is simply not returned), and max_age counts from
-# when a key was first written. So max_age must exceed the longest TTL stored:
-# registrations last 1 day, sessions at most 3 hours.
+# when a key was first written. A Solid Cache entry can therefore be evicted
+# before its logical TTL; this is accepted for sessions and registrations at
+# two days. API responses and Rack::Attack counters/bans keep their read-time
+# TTLs, but early physical eviction means a miss. Keep FAIL2BAN at or below two
+# days so table cleanup cannot end a ban early.
 #
-# max_size is deliberately unset: evicting by size could silently drop live
-# sessions and unfinished registrations. The table is bounded by max_age
-# instead. Whether the database can hold two days of entries is UNVERIFIED and
+# All Solid Cache namespaces share this table. Store#clear truncates/deletes the
+# whole table, ignoring namespaces. The API client's invalidator clears on
+# matching POST/PUT requests; spec/solid_cache/store_spec.rb guards every GSE
+# API operation against that path. If one matches in future, use key-based
+# invalidation or a separate table before moving that operation to this store.
+#
+# max_size and max_entries are deliberately unset: either could silently drop
+# live sessions and unfinished registrations. max_age is an eligibility
+# threshold, not a hard size bound. Solid Cache 1.0.10 only schedules cleanup
+# from writes; its defaults are a background thread, batches of 100, and a
+# 2% chance of a cleanup batch per write. Without writes, old rows can remain.
+# Whether the database can hold the resulting shared table is UNVERIFIED and
 # must be confirmed with Technical Infrastructure before rollout.
 default: &default
   store_options:

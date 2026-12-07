@@ -94,19 +94,14 @@ Rails.application.configure do
     "Cache-Control" => "no-store, no-cache"
   )
 
-  # Use Redis for Session and cache if REDIS_URL or REDIS_CACHE_URL is set
-  config.cache_store = :redis_cache_store,
+  # Cache failures should not fail requests; sessions and registrations have
+  # their own strict error handler in session_store.rb.
+  report_solid_cache_errors = ->(method:, returning:, exception:) { Sentry.capture_exception(exception) }
+
+  config.cache_store = :solid_cache_store,
                        {
-                         url: ENV['REDIS_CACHE_URL'].presence || ENV['REDIS_URL'].presence,
-                         reconnect_attempts: 1,
-                         reconnect_delay: 0.5,
-                         reconnect_delay_max: 0.5,
-                         read_timeout: 1,
-                         write_timeout: 1,
-                         tcp_keepalive: 60,
-                         error_handler: lambda do |method:, returning:, exception:|
-                           Sentry.capture_exception(exception)
-                         end
+                         namespace: "#{Rails.env}:rails-cache",
+                         error_handler: report_solid_cache_errors
                        }
 
   config.session_store :cache_store,
@@ -164,7 +159,11 @@ Rails.application.configure do
   config.x.maintenance_mode = %w[1 yes true].include?(ENV['MAINTENANCE_MODE'].to_s)
 
   config.x.git_api_token = ENV['GIT_API_TOKEN']
-  config.x.api_client_cache_store = ActiveSupport::Cache::RedisCacheStore.new(namespace: "GIT-API-HTTP")
+  config.x.api_client_cache_store = ActiveSupport::Cache.lookup_store(
+    :solid_cache_store,
+    namespace: "#{Rails.env}:api-client",
+    error_handler: report_solid_cache_errors
+  )
   config.x.git_api_endpoint = "https://getintoteachingapi-production.teacherservices.cloud/api"
 
   config.x.dfe_analytics = true
