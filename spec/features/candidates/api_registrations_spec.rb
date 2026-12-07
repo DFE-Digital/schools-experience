@@ -242,9 +242,8 @@ feature 'Candidate Registrations (via the API)', type: :feature do
     click_button button_text
     # Check they see a success message (changes for new/existing users)
     new_user_success = /We've sent a link to the following email address/
-    existing_user_success = /Confirm your school experience request/
+    existing_user_success = /What happens next/
     expect(page.text).to match %r{(#{new_user_success})|(#{existing_user_success})}
-    click_button 'Confirm and send request' if page.has_button?('Confirm and send request')
   end
 
   def complete_email_confirmation_step

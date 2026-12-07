@@ -172,7 +172,6 @@ Rails.application.routes.draw do
     get 'confirm/:uuid', to: 'registrations/placement_request_confirmations#show', as: :confirm
 
     namespace :registrations do
-      resources :placement_requests, only: :show, param: :uuid, controller: 'placement_request_confirmations'
       resources :placement_requests, only: :create
     end
 

@@ -3,10 +3,11 @@
 ## Request confirmation emails
 
 The link in a candidate's confirmation email opens a read-only page at
-`/candidates/registrations/placement_requests/:uuid`. Existing email links at
-`/candidates/confirm/:uuid` open the same page. Both GET routes use
+`/candidates/confirm/:uuid`, served by
 `Candidates::Registrations::PlacementRequestConfirmationsController#show`.
-Neither GET submits the request or signs the candidate in.
+The GET does not submit the request or sign the candidate in. Candidates who
+are already signed in, or who skip email confirmation, have already confirmed by
+selecting **Accept and send** and do not see this page.
 
 The candidate must select **Confirm and send request** to submit a POST to
 `/candidates/registrations/placement_requests`, with the registration UUID in

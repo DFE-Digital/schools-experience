@@ -32,34 +32,20 @@ describe Candidates::Registrations::PlacementRequestConfirmationsController, typ
   end
 
   describe '#show' do
-    shared_examples 'a read-only confirmation page' do
-      it 'asks for confirmation without submitting the request or signing in' do
-        expect { get confirmation_path }.not_to change(Bookings::PlacementRequest, :count)
+    it 'asks for confirmation without submitting the request or signing in' do
+      expect { get "/candidates/confirm/#{uuid}" }.not_to change(Bookings::PlacementRequest, :count)
 
-        page = Capybara.string(response.body)
-        expect(page).to have_css('h1', text: 'Confirm your school experience request')
-        expect(page).to have_text(school.name)
-        expect(page).to have_css("form[action='#{candidates_registrations_placement_requests_path}'][method='post']")
-        expect(page).to have_button('Confirm and send request')
-        expect(page).to have_link('Do not send this request', href: candidates_root_path)
-        expect(Bookings::Candidate.count).to eq(0)
-        expect(session['gitis_contact']).to be_nil
-        expect(Candidates::Registrations::RegistrationStore.instance.retrieve!(uuid)).not_to be_completed
-        expect(Candidates::Registrations::PlacementRequestJob).not_to have_received(:perform_later)
-        expect(school_experience).not_to have_received(:write_to_gitis_contact)
-      end
-    end
-
-    context 'with the link in new emails' do
-      let(:confirmation_path) { "/candidates/registrations/placement_requests/#{uuid}" }
-
-      it_behaves_like 'a read-only confirmation page'
-    end
-
-    context 'with an existing email link' do
-      let(:confirmation_path) { "/candidates/confirm/#{uuid}" }
-
-      it_behaves_like 'a read-only confirmation page'
+      page = Capybara.string(response.body)
+      expect(page).to have_css('h1', text: 'Confirm your school experience request')
+      expect(page).to have_text(school.name)
+      expect(page).to have_css("form[action='#{candidates_registrations_placement_requests_path}'][method='post']")
+      expect(page).to have_button('Confirm and send request')
+      expect(page).to have_link('Do not send this request', href: candidates_root_path)
+      expect(Bookings::Candidate.count).to eq(0)
+      expect(session['gitis_contact']).to be_nil
+      expect(Candidates::Registrations::RegistrationStore.instance.retrieve!(uuid)).not_to be_completed
+      expect(Candidates::Registrations::PlacementRequestJob).not_to have_received(:perform_later)
+      expect(school_experience).not_to have_received(:write_to_gitis_contact)
     end
 
     it 'renders the expired page for a missing registration' do
