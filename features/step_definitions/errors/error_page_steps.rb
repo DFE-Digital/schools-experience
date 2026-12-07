@@ -20,12 +20,12 @@ Then("there should be some useful hints on entering the correct URL") do
     "If you typed or copied the web address, check it is correct",
     "If you continue to encounter this problem"
   ].each do |snippet|
-    expect(page).to have_content(snippet)
+    expect(page).to have_text(snippet)
   end
 end
 
 Then("there should be some text explaining technical difficulties") do
-  expect(page).to have_content("We are currently experiencing technical difficulties")
+  expect(page).to have_text("We are currently experiencing technical difficulties")
 end
 
 Then("I should see my current school's name") do

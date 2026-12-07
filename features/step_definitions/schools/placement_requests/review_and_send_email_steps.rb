@@ -21,7 +21,7 @@ end
 Then("in the {string} section I should see the following items:") do |section, table|
   within("##{section.parameterize}") do
     table.raw.flatten.to_a.each do |subheading|
-      expect(page).to have_content(subheading)
+      expect(page).to have_text(subheading)
     end
   end
 end
@@ -35,7 +35,7 @@ Then("the school details section should contain the relevant information") do
       @profile.dress_code,
       @profile.parking_details
     ].each do |item|
-      expect(page).to have_content(item)
+      expect(page).to have_text(item)
     end
   end
 end
@@ -47,7 +47,7 @@ Then("the school experience contacts section should contain the relevant informa
       @placement_request.booking.contact_email,
       @placement_request.booking.contact_number
     ].each do |item|
-      expect(page).to have_content(item)
+      expect(page).to have_text(item)
     end
   end
 end
@@ -58,7 +58,7 @@ Then("the school experience details section should contain the relevant informat
       @placement_request.booking.bookings_subject.name,
       @placement_request.booking.placement_details
     ].each do |item|
-      expect(page).to have_content(item)
+      expect(page).to have_text(item)
     end
   end
 end
@@ -69,7 +69,7 @@ Then("the help and support section should contain the relevant information") do
       @profile.admin_contact_email,
       @profile.admin_contact_phone
     ].each do |item|
-      expect(page).to have_content(item)
+      expect(page).to have_text(item)
     end
   end
 end
@@ -80,6 +80,6 @@ end
 
 Then("I should see the booking date and duration displayed") do
   within('#school-experience-details') do
-    expect(page).to have_content(@placement_request.booking.placement_start_date_with_duration)
+    expect(page).to have_text(@placement_request.booking.placement_start_date_with_duration)
   end
 end

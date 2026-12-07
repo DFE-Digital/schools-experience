@@ -4,6 +4,6 @@ end
 
 Then("I should see a panel stating {string}") do |string|
   within('.govuk-panel') do
-    expect(page).to have_content(string)
+    expect(page).to have_text(string)
   end
 end

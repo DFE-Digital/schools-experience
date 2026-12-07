@@ -43,7 +43,7 @@ Then("I should see checkboxes for {string} with the following options:") do |str
 end
 
 Then("I should not see {string}") do |string|
-  expect(page).not_to have_content string
+  expect(page).to have_no_text string
 end
 
 Then("I should see a select box labelled {string} with the following options:") do |string, table|
@@ -143,7 +143,7 @@ When("I click the {string} submit button") do |string|
 end
 
 Then("there should not be a {string} checkbox") do |label_text|
-  expect(page).not_to have_css('label', text: label_text)
+  expect(page).to have_no_css('label', text: label_text)
 end
 
 Then("{string} checkbox should be selected") do |label_text|
@@ -155,7 +155,7 @@ Then("{string} radio button should be selected") do |label_text|
 end
 
 Then("no radio buttons should be selected") do
-  expect(page).not_to have_css('input[type="radio"][selected]')
+  expect(page).to have_no_css('input[type="radio"][selected]')
 end
 
 def get_form_group(page, label_text)
@@ -212,5 +212,5 @@ def ensure_input_exists(form_group, label_text, field_type, autocomplete: nil)
 end
 
 Then("there should be no {string} field") do |label|
-  expect(page).not_to have_content(label)
+  expect(page).to have_no_text(label)
 end

@@ -17,7 +17,7 @@ When("I click the {string} option in the {string} section") do |option, section|
 end
 
 Given("there is no {string} text area") do |string|
-  expect(page).not_to have_field(string, type: 'textarea')
+  expect(page).to have_no_field(string, type: 'textarea')
 end
 
 Then("a text area labelled {string} should have appeared") do |string|
@@ -36,13 +36,13 @@ end
 
 Then("I should see a warning containing the availability information") do
   within('section.govuk-se-warning') do
-    expect(page).to have_content("The school has provided the following details about when school experience is available:")
-    expect(page).to have_content(@availability_info)
+    expect(page).to have_text("The school has provided the following details about when school experience is available:")
+    expect(page).to have_text(@availability_info)
   end
 end
 
 Then("I should see no warning containing the availability information") do
-  expect(page).not_to have_css('section.govuk-se-warning')
+  expect(page).to have_no_css('section.govuk-se-warning')
 end
 
 Given("the school I'm applying to is flexible on dates") do

@@ -10,7 +10,7 @@ Then("I should see pagination links") do
 end
 
 Then("I should not see pagination links") do
-  expect(page).not_to have_css('nav.pagination')
+  expect(page).to have_no_css('nav.pagination')
 end
 
 Then("pagination page {int} should not be a hyperlink") do |int|
@@ -43,6 +43,6 @@ end
 
 Then("the pagination description should say {string}") do |string|
   within('.pagination-slice') do
-    expect(page).to have_content(string)
+    expect(page).to have_text(string)
   end
 end

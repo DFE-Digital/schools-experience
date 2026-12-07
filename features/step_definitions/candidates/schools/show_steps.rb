@@ -29,13 +29,13 @@ end
 
 Then("the age range should be {string}") do |string|
   within("#school-phases") do
-    expect(page).to have_content(string)
+    expect(page).to have_text(string)
   end
 end
 
 Then("the age range should contain {string} and {string}") do |phase1, phase2|
   within("#school-phases") do
-    [phase1, phase2].all? { |p| expect(page).to have_content(p) }
+    [phase1, phase2].all? { |p| expect(page).to have_text(p) }
   end
 end
 
@@ -46,7 +46,7 @@ end
 Then("all of the subjects should be listed") do
   within("#school-subjects") do
     @school.subjects.each do |subject|
-      expect(page).to have_content(subject.name)
+      expect(page).to have_text(subject.name)
     end
   end
 end
@@ -81,7 +81,7 @@ Then("I should see the entire school address in the sidebar") do
   ].compact.each do |address_part|
     within(".govuk-grid-column-one-third") do
       within("#school-address-sidebar") do
-        expect(page).to have_content(address_part)
+        expect(page).to have_text(address_part)
       end
     end
   end
@@ -141,7 +141,7 @@ Given("my chosen school has no subjects") do
 end
 
 Then("the subjects section should not be displayed") do
-  expect(page).not_to have_css("#school-subjects")
+  expect(page).to have_no_css("#school-subjects")
 end
 
 Given("my chosen school has no placement information") do
@@ -149,7 +149,7 @@ Given("my chosen school has no placement information") do
 end
 
 Then("the placement information section should not be visible") do
-  expect(page).not_to have_css("#school-placement-info")
+  expect(page).to have_no_css("#school-placement-info")
 end
 
 Then("the availability information should read {string}") do |string|
@@ -170,7 +170,7 @@ Given("my school of choice has {string} dates") do |option|
 end
 
 Then("there should not be a button called {string} that begins the wizard") do |string|
-  expect(page).not_to have_link(string, href: new_candidates_school_registrations_personal_information_path(@school.urn))
+  expect(page).to have_no_link(string, href: new_candidates_school_registrations_personal_information_path(@school.urn))
 end
 
 Given("there are some available dates in the future") do
@@ -221,7 +221,7 @@ Given("the school does not charge a {string} fee") do |fee_type|
 end
 
 Then("I should not see the fee information") do
-  expect(page).not_to have_css("##{@fee_type}")
+  expect(page).to have_no_css("##{@fee_type}")
 end
 
 Given("the school has a dress code policy") do
@@ -240,7 +240,7 @@ Then("I should see the dress code policy information") do
 end
 
 Then("there should be no breakdown of dates at all") do
-  expect(page).not_to have_css("#date-and-subject-summary")
+  expect(page).to have_no_css("#date-and-subject-summary")
 end
 
 Then("I should see a breakdown of upcoming dates and subjects") do
@@ -283,7 +283,7 @@ Then("I should see the following list of available dates, subjects and phases:")
       .find('table')
 
     extract_subjects_from_table(row['Subjects']).each do |named_subject|
-      expect(html_table).to have_content(named_subject)
+      expect(html_table).to have_text(named_subject)
     end
 
     anchor = "#{row['Phase']}-placement-date-#{date}".downcase

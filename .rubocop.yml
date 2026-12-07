@@ -16,6 +16,18 @@ inherit_mode:
 Layout/SpaceInsideArrayLiteralBrackets:
   EnforcedStyle: no_space
 
+# rubocop-capybara 3.x cops whose fixes change matcher semantics (e.g.
+# all(...).first returning nil vs first(...) raising); not auto-correctable
+# safely, so left disabled until addressed deliberately.
+Capybara/RSpec/SpecificMatcher:
+  Enabled: false
+
+Capybara/FindAllFirst:
+  Enabled: false
+
+Capybara/SpecificActions:
+  Enabled: false
+
 Gemspec/RequiredRubyVersion:
   Exclude:
     - node_modules/dfe-autocomplete/dfe-autocomplete.gemspec

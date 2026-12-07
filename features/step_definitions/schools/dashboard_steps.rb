@@ -60,7 +60,7 @@ end
 
 Then("I should see a warning informing me that I need to complete my profile before continuing") do
   within('.govuk-notification-banner') do
-    expect(page).to have_content('Before you can receive requests, you need to complete your school profile.')
+    expect(page).to have_text('Before you can receive requests, you need to complete your school profile.')
   end
 end
 
@@ -73,7 +73,7 @@ Then("I should see the managing requests panel") do
 end
 
 Then("there should be no {string} link") do |link_text|
-  expect(page).not_to have_link(link_text)
+  expect(page).to have_no_link(link_text)
 end
 
 Then("I should see a warning that my school is disabled") do
@@ -81,7 +81,7 @@ Then("I should see a warning that my school is disabled") do
 end
 
 Then("I shouldn't see any warnings") do
-  expect(page).not_to have_css('.govuk-error-summary')
+  expect(page).to have_no_css('.govuk-error-summary')
 end
 
 Given("my school is part of a group of schools") do

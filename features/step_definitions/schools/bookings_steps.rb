@@ -63,7 +63,7 @@ Then("I should only see bookings belonging to my school") do
       expect(page).to have_css(".booking[data-booking='#{booking_id}']")
     end
     @other_school_bookings.map(&:id).each do |booking_id|
-      expect(page).not_to have_css(".booking[data-booking='#{booking_id}']")
+      expect(page).to have_no_css(".booking[data-booking='#{booking_id}']")
     end
   end
 end
@@ -151,7 +151,7 @@ end
 Then("the non-upcoming bookings shouldn't") do
   within('table#bookings tbody') do
     @non_upcoming_bookings.map(&:id).each do |booking_id|
-      expect(page).not_to have_css(".booking[data-booking='#{booking_id}']")
+      expect(page).to have_no_css(".booking[data-booking='#{booking_id}']")
     end
   end
 end
@@ -165,7 +165,7 @@ Then("I should see the text {string}") do |string|
 end
 
 Then("I should not see the bookings table") do
-  expect(page).not_to have_css('table#bookings')
+  expect(page).to have_no_css('table#bookings')
 end
 
 Then("the page title should start with {string}") do |string|
@@ -177,5 +177,5 @@ Then("the page title should include the booking reference") do
 end
 
 Then("I should not see a {string} section") do |string|
-  expect(page).not_to have_css "section##{string.downcase.tr(' ', '-')}"
+  expect(page).to have_no_css "section##{string.downcase.tr(' ', '-')}"
 end

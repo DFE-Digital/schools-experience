@@ -154,7 +154,7 @@ end
 
 Then("I should see a summary row containing my selected date") do
   within(".start-date-and-subject") do
-    expect(page).to have_content(@wanted_bookings_placement_date.to_s)
+    expect(page).to have_text(@wanted_bookings_placement_date.to_s)
   end
 end
 

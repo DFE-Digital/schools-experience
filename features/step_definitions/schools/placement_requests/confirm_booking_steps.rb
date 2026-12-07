@@ -97,7 +97,7 @@ Then("I should see the placement request's duration") do
 end
 
 Then("the future booking date should be listed") do
-  expect(page).to have_content(@booking.date.to_formatted_s(:govuk))
+  expect(page).to have_text(@booking.date.to_formatted_s(:govuk))
 end
 
 Given("I am on the {string} page for the placement request") do |string|

@@ -5,7 +5,7 @@ end
 
 Then("the extra details from the school section should contain the relevant information") do
   within('#extra-details-from-the-school') do
-    expect(page).to have_content(@candidate_instructions)
+    expect(page).to have_text(@candidate_instructions)
   end
 end
 

@@ -11,7 +11,7 @@ When("I choose {string} as my degree stage") do |string|
 end
 
 Then("I should not see any subject choices") do
-  expect(page).not_to have_field \
+  expect(page).to have_no_field \
     'What subject are you studying?'
 end
 

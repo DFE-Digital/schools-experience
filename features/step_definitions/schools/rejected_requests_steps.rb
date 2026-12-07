@@ -51,7 +51,7 @@ Then("I should only see rejected requests belonging to my school") do
       expect(page).to have_css(".rejected-request[data-placement-request-id='#{request_id}']")
     end
     @other_school_requests.map(&:id).each do |request_id|
-      expect(page).not_to have_css(".rejected-request[data-placement-request-id='#{request_id}']")
+      expect(page).to have_no_css(".rejected-request[data-placement-request-id='#{request_id}']")
     end
   end
 end
