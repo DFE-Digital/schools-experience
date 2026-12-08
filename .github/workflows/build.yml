@@ -41,7 +41,7 @@ jobs:
         uses: DFE-Digital/github-actions/set-up-environment@master
 
       - name: Lint Dockerfile
-        uses: hadolint/hadolint-action@v3.5.0
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387   #  Pinned at 3.5.0
         with:
           dockerfile: "Dockerfile"
 
@@ -451,7 +451,7 @@ jobs:
 
       - name: Determine DfE Sign In Message
         if: matrix.environment == 'Review'
-        uses: haya14busa/action-cond@94f77f7a80cd666cb3155084e428254fea4281fd # Pinned a v1.2.1
+        uses: haya14busa/action-cond@94f77f7a80cd666cb3155084e428254fea4281fd # Pinned at v1.2.1
         id: dsiMessage
         with:
           cond: ${{ steps.deploy.outputs.dsi-hostname != '' }}
