@@ -32,7 +32,9 @@ Solid Queue stores its queue in Postgres and adds no Redis queue. The confirmati
 
 ## Worker health and job dashboard
 
-The public `/healthchecks/solidqueue.txt` endpoint returns HTTP 200 when at least one Worker, Dispatcher and Scheduler has a heartbeat within `SolidQueue.process_alive_threshold` (five minutes by default). Its JSON `checks` object identifies any missing or stale process. A failing queue check returns HTTP 503; `/check` remains the independent web-readiness endpoint and must not be changed to use this result.
+The Solid Queue deployment uses the exec probe `pgrep -f solid-queue-worker` for Kubernetes startup and liveness checks, matching Apply and Manage. Solid Queue 1.7.2 sets worker process titles to `solid-queue-worker(1.7.2): ...` in the default fork mode used by `bin/jobs`. If no worker process is found and the probe failure threshold is reached, Kubernetes restarts the container. This checks process presence, not whether the workers can reach the database or make progress.
+
+The public `/healthchecks/solidqueue.txt` endpoint is the deeper dependency check. It returns HTTP 200 when at least one Worker, Dispatcher and Scheduler has a recent `SolidQueue::Process` heartbeat within `SolidQueue.process_alive_threshold` (five minutes by default). Its JSON `checks` object identifies any missing or stale process. A failing queue check returns HTTP 503. This endpoint is not wired to the worker exec probe or `/check`; `/check` remains the independent web-readiness endpoint, so a queue failure does not remove web traffic.
 
 Mission Control is available at `/jobs` outside production and uses the same basic authentication as Sidekiq Web. It shows Solid Queue jobs only; use Sidekiq Web for jobs that remain on Sidekiq. The confirmation job stores its UUID and host under named arguments so Mission Control can redact both in its argument and raw-data views. Job arguments are also disabled in Active Job logs.
 

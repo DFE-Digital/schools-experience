@@ -87,6 +87,7 @@ module "solid_queue_worker" {
   kubernetes_secret_name     = module.application_configuration.kubernetes_secret_name
   docker_image               = var.docker_image
   command                    = ["/bin/sh", "-c", "DATABASE_CONNECTION_POOL_SIZE=6 bundle exec bin/jobs"]
+  probe_command              = ["pgrep", "-f", "solid-queue-worker"]
   max_memory                 = var.sidekiq_memory_max
   replicas                   = var.solid_queue_replicas
   enable_logit               = var.enable_logit
