@@ -18,6 +18,12 @@ class HealthchecksController < ApplicationController
     end
   end
 
+  def solid_queue
+    healthcheck = SolidQueueHealthcheck.new.to_h
+
+    render json: healthcheck, status: healthcheck[:healthy] ? :ok : :service_unavailable
+  end
+
   def show
     @healthcheck = Healthcheck.new
     status = @healthcheck.to_h[:healthy] ? :ok : :internal_server_error

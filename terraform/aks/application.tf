@@ -74,3 +74,24 @@ module "worker_application" {
   send_traffic_to_maintenance_page = var.send_traffic_to_maintenance_page
   enable_gcp_wif                   = true
 }
+
+module "solid_queue_worker" {
+  source                     = "./vendor/modules/aks//aks/application"
+  name                       = "solid-queue"
+  is_web                     = false
+  namespace                  = var.namespace
+  environment                = local.app_name_suffix
+  service_name               = var.service_name
+  cluster_configuration_map  = module.cluster_data.configuration_map
+  kubernetes_config_map_name = module.application_configuration.kubernetes_config_map_name
+  kubernetes_secret_name     = module.application_configuration.kubernetes_secret_name
+  docker_image               = var.docker_image
+  command                    = ["/bin/sh", "-c", "DATABASE_CONNECTION_POOL_SIZE=6 bundle exec bin/jobs"]
+  max_memory                 = var.sidekiq_memory_max
+  replicas                   = var.solid_queue_replicas
+  enable_logit               = var.enable_logit
+
+  enable_prometheus_monitoring     = var.enable_prometheus_monitoring
+  send_traffic_to_maintenance_page = var.send_traffic_to_maintenance_page
+  enable_gcp_wif                   = true
+}

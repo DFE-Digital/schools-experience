@@ -66,8 +66,8 @@ Each step is a separate change.
 1. **This ADR and prechecks:** retry schedule, Sentry paths, session-hash compatibility, database capacity and pools, alert and probe wiring.
 2. **Candidate registration table**, then **login session table**, separately. Preserve in-flight sessions and registrations during each switch.
 3. **Solid Cache first**, including the external API cache.
-4. **Solid Queue alongside Sidekiq**, with safe pilot jobs. Each schedule has one owner at a time, so recurring jobs never run twice.
-5. **Global adapter and recurring cutover**, then health checks and Mission Control.
+4. **Solid Queue alongside Sidekiq**, first piloting `Candidates::Registrations::SendEmailConfirmationJob` and `Cron::SyncSchoolsJob`. Sidekiq remains the global adapter; every other job and recurring schedule stays on Sidekiq. Each schedule has one owner at a time, so recurring jobs never run twice.
+5. **Global adapter and remaining recurring cutover**, after the pilot is monitored and approved.
 6. **Remove Redis and Sidekiq** only after the old queues, scheduled sets and retry sets have drained.
 
 Rollback has limits: reverting code does not move new database records or jobs back to Redis. Plan each step with that in mind.
@@ -128,3 +128,13 @@ The Get Into Teaching app moved its sessions to Solid Cache ([get-into-teaching-
 There is no finite worst-case row/byte count in the current configuration: three GET URLs are static, but distinct candidate IDs and `ids` lists create new URL keys, and no response-variant cap, Solid Cache `max_entries`, or `max_size` is configured. A useful capacity estimate is `static cacheable URLs + distinct candidate GET URLs in 48 hours`, multiplied by measured serialized response size, plus per-IP throttle/ban rows and session/registration data. Successful protected response sizes and 48-hour URL/IP volumes are not available in this repository; Technical Infrastructure must measure representative traffic/payload sizes and confirm database/pool headroom before rollout. Keep `max_size` unset in this PR because it applies to the shared table and could evict live sessions or registrations. The current two-day age policy is not a hard growth guarantee; if a hard limit is required, it needs an explicit decision about table-level eviction or isolating the API cache.
 
 Rollback returns `Rails.cache` and the API client to their previous Redis stores; no Solid Cache values are copied back. Redis values from before cutover may remain until their own expiry and should be assessed if stale data matters. Sessions and registrations remain in Solid Cache as established by amendment 1. Leave `solid_cache_entries` in place.
+
+## Amendment 3: Solid Queue pilot alongside Sidekiq
+
+- **Status:** Accepted for the pilot implementation; production rollout remains subject to Infrastructure's database-capacity confirmation.
+- **Scope:** One Active Job and one recurring job only. This is a real two-job pilot, not a canary.
+
+1. Keep Sidekiq as the global Active Job adapter. Only `Candidates::Registrations::SendEmailConfirmationJob` opts into Solid Queue on `default`, and only `Cron::SyncSchoolsJob` moves to Solid Queue recurring on `low_priority` at the existing `07:30 UTC` run time. `Notify::EmailJob` and all other jobs and schedules remain on Sidekiq.
+2. Run the Solid Queue worker against the existing primary database. The dedicated `/healthchecks/solidqueue.txt` endpoint reports recent Worker, Dispatcher and Scheduler heartbeats without changing the web `/check` readiness endpoint. Mission Control is available only outside production, under the same basic authentication as Sidekiq Web, and displays only Solid Queue jobs. The confirmation job's registration UUID and host are redacted from its logs and Mission Control views. Keep `Cron::HeartBeatJob` and `sidekiq_heart_beat` until PR 3.
+3. Before production rollout, Technical Infrastructure must confirm database capacity and connection headroom for the web, Sidekiq and Solid Queue workloads. No database scale-up is included.
+4. For rollback, stop the Solid Queue worker and its scheduler, restore Sidekiq routing and scheduling, then drain or manually re-enqueue the already-persisted Solid Queue jobs. Do not remove the Solid Queue tables until queued and in-progress work is handled; reverting application code does not move jobs between databases or queues.

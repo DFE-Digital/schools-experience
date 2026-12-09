@@ -1,0 +1,47 @@
+default: &default
+  dispatchers:
+    - polling_interval: 1
+      batch_size: 500
+      concurrency_maintenance_interval: 300
+  workers:
+    - queues: [default]
+      threads: 1
+      processes: 1
+      polling_interval: 1
+    - queues: [low_priority]
+      threads: 1
+      processes: 1
+      polling_interval: 1
+
+non_production: &non_production
+  dispatchers:
+    - polling_interval: 3
+      batch_size: 500
+      concurrency_maintenance_interval: 300
+  workers:
+    - queues: [default]
+      threads: 1
+      processes: 1
+      polling_interval: 3
+    - queues: [low_priority]
+      threads: 1
+      processes: 1
+      polling_interval: 3
+
+development:
+  <<: *non_production
+
+test:
+  <<: *non_production
+
+servertest:
+  <<: *non_production
+
+review:
+  <<: *non_production
+
+production:
+  <<: *default
+
+staging:
+  <<: *default

@@ -1,6 +1,11 @@
 require 'rails_helper'
 
 describe Cron::SyncSchoolsJob, type: :job do
+  it 'uses Solid Queue on the low-priority queue' do
+    expect(described_class.queue_adapter).to be_a(ActiveJob::QueueAdapters::SolidQueueAdapter)
+    expect(described_class.queue_name).to eq('low_priority')
+  end
+
   describe '#perform' do
     let(:school_sync_instance) { instance_double(Bookings::SchoolSync, sync: true) }
 

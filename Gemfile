@@ -70,6 +70,7 @@ gem 'daemons'
 gem "connection_pool", "< 3"
 gem "redis", "~> 4.7"
 gem "solid_cache", "~> 1.0"
+gem "mission_control-jobs", "~> 1.3"
 
 gem 'kaminari'
 
@@ -183,3 +184,5 @@ group :test do
   gem 'simplecov', require: false
   gem 'webmock'
 end
+
+gem "solid_queue", "~> 1.7"

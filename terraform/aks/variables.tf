@@ -46,6 +46,9 @@ variable "sidekiq_memory_max" {
 variable "sidekiq_replicas" {
   description = "number of replicas of the sidekiq"
 }
+variable "solid_queue_replicas" {
+  description = "number of replicas of the Solid Queue worker"
+}
 
 variable "app_replicas" {
   description = "number of replicas of the web app"
