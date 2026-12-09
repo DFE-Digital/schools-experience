@@ -38,8 +38,8 @@ module Candidates
         RegistrationStore.instance.store! current_registration
 
         SendEmailConfirmationJob.perform_later \
-          current_registration.uuid,
-          request.host
+          registration_uuid: current_registration.uuid,
+          host: request.host
 
         redirect_to candidates_school_registrations_confirmation_email_path
       end

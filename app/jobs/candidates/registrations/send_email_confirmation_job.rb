@@ -6,19 +6,9 @@ module Candidates
 
       queue_as :default
 
-      # Persist named keys for Mission Control filtering while keeping existing callers positional.
-      def self.perform_later(uuid, host)
-        super({ registration_uuid: uuid, host: host })
-      end
-
-      def perform(arguments, host = nil)
-        if host.nil? && arguments.is_a?(Hash)
-          uuid = arguments.fetch(:registration_uuid)
-          host = arguments.fetch(:host)
-        else
-          uuid = arguments
-        end
-
+      # Keyword arguments are stored by name so Mission Control can filter them.
+      def perform(registration_uuid:, host:)
+        uuid = registration_uuid
         registration_session = RegistrationStore.instance.retrieve! uuid
 
         notification = NotifyEmail::CandidateMagicLink.new \

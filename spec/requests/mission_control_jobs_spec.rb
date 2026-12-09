@@ -32,7 +32,7 @@ RSpec.describe "Mission Control Jobs", type: :request do
   it "redacts job arguments from the job detail and raw data views" do
     registration_uuid = "private-registration-id"
     host = "private.example.com"
-    job = Candidates::Registrations::SendEmailConfirmationJob.perform_later(registration_uuid, host)
+    job = Candidates::Registrations::SendEmailConfirmationJob.perform_later(registration_uuid: registration_uuid, host: host)
 
     get "/jobs/jobs/#{job.job_id}", headers: { "HTTP_AUTHORIZATION" => credentials }
 

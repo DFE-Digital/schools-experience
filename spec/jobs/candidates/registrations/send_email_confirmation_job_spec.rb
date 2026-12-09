@@ -49,7 +49,7 @@ describe Candidates::Registrations::SendEmailConfirmationJob, type: :job do
 
     Sidekiq::Testing.fake! do
       expect do
-        described_class.perform_later uuid, host
+        described_class.perform_later registration_uuid: uuid, host: host
       end.to change(SolidQueue::Job, :count).by(1)
 
       expect(Sidekiq::Queues.jobs_by_queue.values.flatten).to be_empty
@@ -63,7 +63,7 @@ describe Candidates::Registrations::SendEmailConfirmationJob, type: :job do
     log_output = StringIO.new
     Rails.logger = ActiveSupport::Logger.new(log_output)
 
-    described_class.perform_later 'private-registration-id', 'private.example.com'
+    described_class.perform_later registration_uuid: 'private-registration-id', host: 'private.example.com'
 
     expect(log_output.string).not_to include('private-registration-id', 'private.example.com')
   ensure
@@ -71,7 +71,7 @@ describe Candidates::Registrations::SendEmailConfirmationJob, type: :job do
   end
 
   it 'filters the registration identifier and host from Mission Control' do
-    job = described_class.perform_later(uuid, host)
+    job = described_class.perform_later(registration_uuid: uuid, host: host)
     solid_queue_job = SolidQueue::Job.find_by!(active_job_id: job.job_id)
     job_proxy = ActiveJob::JobProxy.new(solid_queue_job.arguments)
     rendered_arguments = Object.new.extend(MissionControl::Jobs::JobsHelper).job_arguments(job_proxy)
@@ -96,7 +96,7 @@ describe Candidates::Registrations::SendEmailConfirmationJob, type: :job do
     travel_to(Time.zone.local(2026, 1, 1, 12))
 
     begin
-      job = described_class.perform_later(uuid, host)
+      job = described_class.perform_later(registration_uuid: uuid, host: host)
       perform_solid_queue_job(process)
       perform_scheduled_retry(process, job.job_id, 3)
       expect(Sentry).not_to have_received(:capture_exception)
@@ -129,7 +129,7 @@ describe Candidates::Registrations::SendEmailConfirmationJob, type: :job do
     expect(notification_job.queue_adapter).to be_a(ActiveJob::QueueAdapters::SidekiqAdapter)
 
     Sidekiq::Testing.fake! do
-      described_class.perform_now({ registration_uuid: uuid, host: host })
+      described_class.perform_now(registration_uuid: uuid, host: host)
     end
 
     sidekiq_jobs = Sidekiq::Queues.jobs_by_queue.values.flatten
@@ -143,36 +143,18 @@ describe Candidates::Registrations::SendEmailConfirmationJob, type: :job do
   describe '#perform' do
     before do
       perform_enqueued_jobs do
-        described_class.perform_now(*arguments)
+        described_class.perform_now(registration_uuid: uuid, host: host)
       end
     end
 
-    context 'with legacy positional arguments' do
-      let(:arguments) { [uuid, host] }
-
-      it 'delivers the email' do
-        expect(NotifyService.instance).to have_received(:send_email).with \
-          template_id: template_id,
-          email_address: registration_session.email,
-          personalisation: {
-            school_name: registration_session.school_name,
-            confirmation_link: 'https://www.example.com/candidates/confirm/some-uuid'
-          }
-      end
-    end
-
-    context 'with named arguments' do
-      let(:arguments) { [{ registration_uuid: uuid, host: host }] }
-
-      it 'delivers the email' do
-        expect(NotifyService.instance).to have_received(:send_email).with \
-          template_id: template_id,
-          email_address: registration_session.email,
-          personalisation: {
-            school_name: registration_session.school_name,
-            confirmation_link: 'https://www.example.com/candidates/confirm/some-uuid'
-          }
-      end
+    it 'delivers the email' do
+      expect(NotifyService.instance).to have_received(:send_email).with \
+        template_id: template_id,
+        email_address: registration_session.email,
+        personalisation: {
+          school_name: registration_session.school_name,
+          confirmation_link: 'https://www.example.com/candidates/confirm/some-uuid'
+        }
     end
   end
 end
