@@ -50,6 +50,11 @@ variable "solid_queue_replicas" {
   description = "number of replicas of the Solid Queue worker"
 }
 
+variable "solid_queue_memory_max" {
+  description = "maximum memory of the Solid Queue worker"
+  type        = string
+}
+
 variable "app_replicas" {
   description = "number of replicas of the web app"
   default     = 1

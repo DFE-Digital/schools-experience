@@ -10,7 +10,7 @@ Before deploying to production, Infrastructure must confirm database capacity an
 
 The web and Sidekiq pools use 5 connections per replica. For a conservative Solid Queue ceiling, count the supervisor plus its two worker processes, dispatcher, and scheduler: five processes at a pool size of 6, or 30 connections per replica. This gives configured application totals of 40 in development, 40 in review, 45 in staging, and 50 in production. These are maximum configured pools, not measured simultaneous usage; Infrastructure must confirm the total against the database limit and other consumers before production.
 
-1. Deploy the application and the `solid_queue_worker`. A brief overlap during the rolling deploy is safe because `Bookings::SchoolSync#sync` is idempotent.
+1. Deploy the application and the `solid_queue_worker`. Terraform makes the worker depend on `web_application`, so the web deployment completes its startup migrations before the worker starts. A brief overlap during the rolling deploy is safe because `Bookings::SchoolSync#sync` is idempotent.
 2. Wait until the application rollout is complete and every old-image Sidekiq pod has terminated. Old pods still load the previous `config/schedule.yml` and can re-register the Redis entry on startup, so do not run the cleanup while any old pod can restart.
 3. Run the following in a production application container after the old Sidekiq pods are gone. It removes the persisted Sidekiq Cron entry and is safe to repeat; its output says whether the entry existed:
 

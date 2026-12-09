@@ -76,7 +76,9 @@ module "worker_application" {
 }
 
 module "solid_queue_worker" {
-  source                     = "./vendor/modules/aks//aks/application"
+  source     = "./vendor/modules/aks//aks/application"
+  depends_on = [module.web_application]
+
   name                       = "solid-queue"
   is_web                     = false
   namespace                  = var.namespace
@@ -88,7 +90,7 @@ module "solid_queue_worker" {
   docker_image               = var.docker_image
   command                    = ["/bin/sh", "-c", "DATABASE_CONNECTION_POOL_SIZE=6 bundle exec bin/jobs"]
   probe_command              = ["pgrep", "-f", "solid-queue-worker"]
-  max_memory                 = var.sidekiq_memory_max
+  max_memory                 = var.solid_queue_memory_max
   replicas                   = var.solid_queue_replicas
   enable_logit               = var.enable_logit
 
