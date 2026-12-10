@@ -9,7 +9,7 @@ class SolidQueueHealthcheck
     alive_kinds = alive_process_kinds
     checks = PROCESS_KINDS.transform_values { |kind| alive_kinds.include?(kind) }
 
-    { checks: checks, healthy: checks.values.all? }
+    { checks: checks, healthy: checks.values.all?, failed_executions: SolidQueue::FailedExecution.count }
   end
 
 private

@@ -30,6 +30,8 @@ RSpec.describe "Mission Control Jobs", type: :request do
   end
 
   it "redacts job arguments from the job detail and raw data views" do
+    original_adapter = Candidates::Registrations::SendEmailConfirmationJob.queue_adapter
+    Candidates::Registrations::SendEmailConfirmationJob.queue_adapter = :solid_queue
     registration_uuid = "private-registration-id"
     host = "private.example.com"
     job = Candidates::Registrations::SendEmailConfirmationJob.perform_later(registration_uuid: registration_uuid, host: host)
@@ -39,5 +41,7 @@ RSpec.describe "Mission Control Jobs", type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.body).not_to include(registration_uuid, host)
     expect(response.body).to include("[FILTERED]")
+  ensure
+    Candidates::Registrations::SendEmailConfirmationJob.queue_adapter = original_adapter
   end
 end
