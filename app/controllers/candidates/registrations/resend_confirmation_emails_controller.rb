@@ -6,8 +6,8 @@ module Candidates
 
         if registration_session.pending_email_confirmation?
           SendEmailConfirmationJob.perform_later \
-            registration_session.uuid,
-            request.host
+            registration_uuid: registration_session.uuid,
+            host: request.host
 
           redirect_to candidates_school_registrations_confirmation_email_path
         else

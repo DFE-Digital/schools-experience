@@ -47,6 +47,12 @@ module SchoolExperience
     # in config/environments, which are processed later.
     #
     config.time_zone = "London"
+    config.solid_queue.clear_finished_jobs_after = 1.day
+    config.mission_control.jobs.adapters = [:solid_queue]
+    config.mission_control.jobs.filter_arguments = %w[registration_uuid host]
+    config.mission_control.jobs.http_basic_auth_user = ENV["SECURE_USERNAME"]
+    config.mission_control.jobs.http_basic_auth_password = ENV["SECURE_PASSWORD"]
+    config.mission_control.jobs.http_basic_auth_enabled = !Rails.env.development?
     # config.eager_load_paths << Rails.root.join("extras")
 
     config.add_autoload_paths_to_load_path = false

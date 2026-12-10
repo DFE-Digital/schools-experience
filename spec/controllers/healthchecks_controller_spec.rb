@@ -208,4 +208,20 @@ describe HealthchecksController, type: :request do
       it { expect(response).to have_http_status(:error) }
     end
   end
+
+  describe '#solid_queue' do
+    it 'reports process health separately from web readiness' do
+      get '/healthchecks/solidqueue.txt'
+
+      expect(response).to have_http_status(:service_unavailable)
+      expect(response.parsed_body).to include(
+        'checks' => { 'worker' => false, 'dispatcher' => false, 'scheduler' => false },
+        'healthy' => false
+      )
+
+      get '/check'
+
+      expect(response).to have_http_status(:ok)
+    end
+  end
 end

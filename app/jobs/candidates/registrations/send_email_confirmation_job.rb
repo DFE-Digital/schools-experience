@@ -1,9 +1,14 @@
 module Candidates
   module Registrations
     class SendEmailConfirmationJob < ApplicationJob
+      # GSE Solid Queue Pilot U2; remove in PR 3 when the global adapter switches.
+      self.queue_adapter = :solid_queue
+
       queue_as :default
 
-      def perform(uuid, host)
+      # Keyword arguments are stored by name so Mission Control can filter them.
+      def perform(registration_uuid:, host:)
+        uuid = registration_uuid
         registration_session = RegistrationStore.instance.retrieve! uuid
 
         notification = NotifyEmail::CandidateMagicLink.new \

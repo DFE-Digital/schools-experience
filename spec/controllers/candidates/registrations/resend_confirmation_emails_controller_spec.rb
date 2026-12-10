@@ -27,7 +27,7 @@ describe Candidates::Registrations::ResendConfirmationEmailsController, type: :r
         it "doesn't resend the confirmation email" do
           expect(Candidates::Registrations::SendEmailConfirmationJob).not_to \
             have_received(:perform_later).with \
-              registration_session.uuid, 'www.example.com'
+              registration_uuid: registration_session.uuid, host: 'www.example.com'
         end
 
         it 'renders the session expired template' do
@@ -49,7 +49,7 @@ describe Candidates::Registrations::ResendConfirmationEmailsController, type: :r
         it 'resends the confirmation email' do
           expect(Candidates::Registrations::SendEmailConfirmationJob).to \
             have_received(:perform_later).with \
-              registration_session.uuid, 'www.example.com'
+              registration_uuid: registration_session.uuid, host: 'www.example.com'
         end
 
         it 'redirects to confirmation email show' do

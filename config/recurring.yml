@@ -1,0 +1,53 @@
+# examples:
+#   periodic_cleanup:
+#     class: CleanSoftDeletedRecordsJob
+#     queue: background
+#     args: [ 1000, { batch_size: 500 } ]
+#     schedule: every hour
+#   periodic_cleanup_with_command:
+#     command: "SoftDeletedRecord.due.delete_all"
+#     priority: 2
+#     schedule: at 5am every day
+
+# Sidekiq Cron 2.4.0 evaluates cron schedules in UTC; preserve the existing run time.
+development:
+  sync_schools:
+    class: Cron::SyncSchoolsJob
+    queue: low_priority
+    schedule: "30 7 * * * UTC"
+
+  clear_solid_queue_finished_jobs: &clear_solid_queue_finished_jobs
+    command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
+    schedule: every hour at minute 12
+
+review:
+  sync_schools:
+    class: Cron::SyncSchoolsJob
+    queue: low_priority
+    schedule: "30 7 * * * UTC"
+
+  clear_solid_queue_finished_jobs: *clear_solid_queue_finished_jobs
+
+servertest:
+  sync_schools:
+    class: Cron::SyncSchoolsJob
+    queue: low_priority
+    schedule: "30 7 * * * UTC"
+
+  clear_solid_queue_finished_jobs: *clear_solid_queue_finished_jobs
+
+production:
+  sync_schools:
+    class: Cron::SyncSchoolsJob
+    queue: low_priority
+    schedule: "30 7 * * * UTC"
+
+  clear_solid_queue_finished_jobs: *clear_solid_queue_finished_jobs
+
+staging:
+  sync_schools:
+    class: Cron::SyncSchoolsJob
+    queue: low_priority
+    schedule: "30 7 * * * UTC"
+
+  clear_solid_queue_finished_jobs: *clear_solid_queue_finished_jobs

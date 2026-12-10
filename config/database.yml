@@ -19,7 +19,7 @@ default: &default
   encoding: unicode
   # For details on connection pooling, see Rails configuration guide
   # http://guides.rubyonrails.org/configuring.html#database-pooling
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  max_connections: <%= ENV.fetch("DATABASE_CONNECTION_POOL_SIZE") { ENV.fetch("RAILS_MAX_THREADS") { 5 } } %>
 
 # Development and test connect to the Postgres container in docker-compose-dev.yml
 # (Postgres 17 + PostGIS, matching AKS). Override with DB_HOST, DB_PORT,

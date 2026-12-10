@@ -39,6 +39,24 @@ services:
      depends_on:
        - db-tasks
 
+   solid-queue-jobs:
+     user: root
+     image: ${IMAGE}
+     entrypoint: ["bundle", "exec", "bin/jobs"]
+     restart: always
+     healthcheck:
+       disable: true
+     environment:
+       - RAILS_ENV=servertest
+       - DATABASE_URL=postgis://postgres:secret@postgres:5432/school_experience
+       - DATABASE_CONNECTION_POOL_SIZE=6
+       - REDIS_URL=redis://redis:6379/1
+       - SECRET_KEY_BASE=stubbed
+       - SKIP_FORCE_SSL=true
+       - WEB_URL=postgis://postgres:secret@postgres:5432/school_experience
+     depends_on:
+       - db-tasks
+
    db-tasks:
      user: root
      image: ${IMAGE}

@@ -54,7 +54,7 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
       it "doesn't enqueues the confirmation email job" do
         expect(Candidates::Registrations::SendEmailConfirmationJob).not_to \
           have_received(:perform_later).with \
-            registration_session.uuid, 'www.example.com'
+            registration_uuid: registration_session.uuid, host: 'www.example.com'
       end
 
       it "redirects to the first missing step" do
@@ -80,7 +80,7 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
       it 'enqueues the confirmation email job' do
         expect(Candidates::Registrations::SendEmailConfirmationJob).to \
           have_received(:perform_later).with \
-            registration_session.uuid, 'www.example.com'
+            registration_uuid: registration_session.uuid, host: 'www.example.com'
       end
 
       it 'redirects to the check your email page' do
@@ -103,7 +103,7 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
         it "does not enqueue the confirmation email job" do
           expect(Candidates::Registrations::SendEmailConfirmationJob).not_to \
             have_received(:perform_later).with \
-              registration_session.uuid, "www.example.com"
+              registration_uuid: registration_session.uuid, host: "www.example.com"
         end
 
         it "redirects to the placement_request page" do
@@ -138,7 +138,7 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
       it 'wont enqueue a confirmation email job' do
         expect(Candidates::Registrations::SendEmailConfirmationJob).not_to \
           have_received(:perform_later).with \
-            registration_session.uuid, 'www.example.com'
+            registration_uuid: registration_session.uuid, host: 'www.example.com'
       end
 
       it 'redirects to the placement_request page' do
