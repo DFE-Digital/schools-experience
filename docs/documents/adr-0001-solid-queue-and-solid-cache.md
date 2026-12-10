@@ -131,10 +131,23 @@ Rollback returns `Rails.cache` and the API client to their previous Redis stores
 
 ## Amendment 3: Solid Queue pilot alongside Sidekiq
 
-- **Status:** Accepted for the pilot implementation; production rollout remains subject to Infrastructure's database-capacity confirmation.
+- **Status:** Superseded by amendment 4 for job routing; accepted for the pilot implementation; production rollout remains subject to Infrastructure's database-capacity confirmation.
 - **Scope:** One Active Job and one recurring job only. This is a real two-job pilot, not a canary.
 
 1. Keep Sidekiq as the global Active Job adapter. Only `Candidates::Registrations::SendEmailConfirmationJob` opts into Solid Queue on `default`, and only `Cron::SyncSchoolsJob` moves to Solid Queue recurring on `low_priority` at the existing `07:30 UTC` run time. `Notify::EmailJob` and all other jobs and schedules remain on Sidekiq.
 2. Run the Solid Queue worker against the existing primary database. Use `probe_command = ["pgrep", "-f", "solid-queue-worker"]` for Kubernetes startup and liveness probes, matching [Apply and Manage](https://github.com/DFE-Digital/apply-for-teacher-training/blob/main/terraform/aks/application.tf). Solid Queue 1.7.2 sets that worker process title in the default fork mode. Repeated probe failures restart the container when no worker process is present; the probe does not check database access or job progress. The dedicated `/healthchecks/solidqueue.txt` endpoint remains the deeper dependency check, reporting recent `SolidQueue::Process` heartbeats for the Worker, Dispatcher and Scheduler. It is not wired to the exec probe or the web `/check` readiness endpoint, so a queue failure does not remove web traffic. Mission Control is available only outside production, under the same basic authentication as Sidekiq Web, and displays only Solid Queue jobs. The confirmation job's registration UUID and host are redacted from its logs and Mission Control views. Keep `Cron::HeartBeatJob` and `sidekiq_heart_beat` until PR 3.
 3. Before production rollout, Technical Infrastructure must confirm database capacity and connection headroom for the web, Sidekiq and Solid Queue workloads. No database scale-up is included.
 4. For rollback, stop the Solid Queue worker and its scheduler, restore Sidekiq routing and scheduling, then drain or manually re-enqueue the already-persisted Solid Queue jobs. Do not remove the Solid Queue tables until queued and in-progress work is handled; reverting application code does not move jobs between databases or queues.
+
+## Amendment 4: all jobs, cron and analytics move to Solid Queue
+
+- **Status:** Accepted. Supersedes the "Sidekiq stays the global adapter" part of amendment 3. Removing the Sidekiq and Redis dependencies is a later PR (PR 4).
+- **Scope:** Every Active Job, every scheduled job, the DfE Analytics queue and heartbeat retirement, in one change.
+
+1. **Adapter:** `config.active_job.queue_adapter = :solid_queue` in production (inherited by staging and servertest). The two per-class opt-ins are removed. Sidekiq receives no new work.
+2. **Queues:** `default` (3 threads), `analytics` (2 threads) and `low_priority` (1 thread), each its own worker process, with `default` listed first. A spec fails if any job's queue, or the DfE Analytics queue, is not served by `config/queue.yml`. Per-process pool size is 6 (threads plus headroom).
+3. **Cron:** all schedules are in `config/recurring.yml`, in UTC to keep the Sidekiq Cron instants: closed schools Monday 09:00, tomorrow/next-week/add-availability reminders 09:30/09:35/09:40, entity table checks 00:30, school sync 07:30. `config/schedule.yml` is deleted. Old Redis entries are removed by `sidekiq_cutover:remove_sidekiq_cron_jobs`.
+4. **Failures:** `retry_on` is unchanged (`Notify::BaseJob`: seven attempts). Sidekiq's outer 25-attempt retry no longer exists; final failures stay in `SolidQueue::FailedExecution`, are reported to Sentry once, and are found and retried from a console (Mission Control is not available in production). `/healthchecks/solidqueue.txt` reports `failed_executions` for information only.
+5. **Heartbeat retired:** `Cron::HeartBeatJob` and the `sidekiq_heart_beat` metric are removed. Worker liveness is the `pgrep` probe and `SolidQueue::Process` heartbeats. Infra must disable the old alert before deploy.
+6. **Drain:** the Sidekiq worker keeps running until `sidekiq_drain:status` reports empty queues, retry set, scheduled set and workers.
+7. **Capacity:** unchanged decision of no database scale-up (peak 31 of 856 connections on 2026-12-09). Production and staging now run two Solid Queue replicas.

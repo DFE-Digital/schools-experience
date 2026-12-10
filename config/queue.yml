@@ -5,7 +5,11 @@ default: &default
       concurrency_maintenance_interval: 300
   workers:
     - queues: [default]
-      threads: 1
+      threads: 3
+      processes: 1
+      polling_interval: 1
+    - queues: [analytics]
+      threads: 2
       processes: 1
       polling_interval: 1
     - queues: [low_priority]
@@ -20,7 +24,11 @@ non_production: &non_production
       concurrency_maintenance_interval: 300
   workers:
     - queues: [default]
-      threads: 1
+      threads: 3
+      processes: 1
+      polling_interval: 3
+    - queues: [analytics]
+      threads: 2
       processes: 1
       polling_interval: 3
     - queues: [low_priority]
