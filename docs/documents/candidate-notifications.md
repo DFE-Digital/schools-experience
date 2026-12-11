@@ -11,9 +11,7 @@ selecting **Accept and send** and do not see this page.
 
 The candidate must select **Confirm and send request** to submit a POST to
 `/candidates/registrations/placement_requests`, with the registration UUID in
-the form. They
-can select **Do not send this request** to return to the service start page
-without submitting, or simply close the page.
+the form. Closing the page without selecting it sends nothing.
 
 Once both notification jobs have been queued,
 the registration is deleted. A placement request job whose registration is

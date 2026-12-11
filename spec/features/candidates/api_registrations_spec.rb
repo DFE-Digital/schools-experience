@@ -28,18 +28,6 @@ feature 'Candidate Registrations (via the API)', type: :feature do
   end
 
   feature 'Candidate Registration' do
-    scenario 'leaving the confirmation page without sending a request' do
-      Candidates::Registrations::RegistrationStore.instance.store!(registration_session)
-      visit "/candidates/confirm/#{registration_session.uuid}"
-
-      expect(page).to have_text('Confirm your school experience request')
-      click_link 'Do not send this request'
-
-      expect(page).to have_current_path(candidates_root_path)
-      expect(Bookings::PlacementRequest.count).to eq(0)
-      expect(Candidates::Registrations::RegistrationStore.instance.retrieve!(uuid)).not_to be_completed
-    end
-
     context 'with unknown Contact' do
       include_context "when the API candidate does not match back"
 

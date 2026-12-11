@@ -40,7 +40,7 @@ describe Candidates::Registrations::PlacementRequestConfirmationsController, typ
       expect(page).to have_text(school.name)
       expect(page).to have_css("form[action='#{candidates_registrations_placement_requests_path}'][method='post']")
       expect(page).to have_button('Confirm and send request')
-      expect(page).to have_link('Do not send this request', href: candidates_root_path)
+      expect(page).not_to have_link('Do not send this request')
       expect(Bookings::Candidate.count).to eq(0)
       expect(session['gitis_contact']).to be_nil
       expect(Candidates::Registrations::RegistrationStore.instance.retrieve!(uuid)).not_to be_completed
