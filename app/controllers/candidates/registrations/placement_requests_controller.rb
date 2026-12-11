@@ -9,27 +9,7 @@ module Candidates
 
       def create
         registration_session = RegistrationStore.instance.retrieve! params[:uuid]
-
-        unless registration_session.completed?
-          self.current_candidate = Bookings::Candidate.create_or_update_from_registration_session! \
-            registration_session,
-            current_contact
-
-          placement_request = current_candidate.placement_requests.create_from_registration_session! \
-            registration_session
-
-          Bookings::Gitis::SchoolExperience.from_placement_request(placement_request, :requested)
-            .write_to_gitis_contact(current_candidate.gitis_uuid)
-
-          registration_session.flag_as_completed!
-
-          RegistrationStore.instance.store! registration_session
-
-          PlacementRequestJob.perform_later \
-            registration_session.uuid,
-            cancellation_url(placement_request),
-            placement_url(placement_request)
-        end
+        submit_request(registration_session) unless registration_session.completed?
 
         redirect_to candidates_school_registrations_placement_request_path \
           registration_session.school,
@@ -42,6 +22,15 @@ module Candidates
       end
 
     private
+
+      def submit_request(registration_session)
+        self.current_candidate = SubmitPlacementRequest.new(
+          registration_session,
+          contact: current_contact,
+          cancellation_url: method(:cancellation_url),
+          placement_url: method(:placement_url)
+        ).call
+      end
 
       def cancellation_url(placement_request)
         candidates_cancel_url(placement_request.token)

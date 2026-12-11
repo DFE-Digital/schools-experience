@@ -2,6 +2,7 @@ module Candidates
   module Registrations
     class PlacementRequestJob < ApplicationJob
       queue_as :default
+      discard_on RegistrationStore::SessionNotFound
 
       def perform(uuid, cancellation_url, placement_request_url)
         registration_session = RegistrationStore.instance.retrieve! uuid
