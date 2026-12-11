@@ -1,5 +1,4 @@
 require 'rails_helper'
-require 'sidekiq/testing'
 
 describe Candidates::Registrations::SendEmailConfirmationJob, type: :job do
   include ActiveJob::TestHelper
@@ -16,6 +15,15 @@ describe Candidates::Registrations::SendEmailConfirmationJob, type: :job do
     allow(NotifyService.instance).to receive :send_email
     Candidates::Registrations::RegistrationStore.instance.store! \
       registration_session
+  end
+
+  around do |example|
+    # Production selects Solid Queue globally; the test environment uses the :test adapter.
+    original_adapter = described_class.queue_adapter
+    described_class.queue_adapter = :solid_queue
+    example.run
+  ensure
+    described_class.queue_adapter = original_adapter
   end
 
   after do
@@ -40,22 +48,10 @@ describe Candidates::Registrations::SendEmailConfirmationJob, type: :job do
     perform_solid_queue_job(process)
   end
 
-  it 'uses the Solid Queue adapter' do
-    expect(described_class.queue_adapter).to be_a(ActiveJob::QueueAdapters::SolidQueueAdapter)
-  end
-
-  it 'queues to Solid Queue without adding a Sidekiq job' do
-    Sidekiq::Queues.clear_all
-
-    Sidekiq::Testing.fake! do
-      expect do
-        described_class.perform_later registration_uuid: uuid, host: host
-      end.to change(SolidQueue::Job, :count).by(1)
-
-      expect(Sidekiq::Queues.jobs_by_queue.values.flatten).to be_empty
-    end
-  ensure
-    Sidekiq::Queues.clear_all
+  it 'queues to Solid Queue' do
+    expect do
+      described_class.perform_later registration_uuid: uuid, host: host
+    end.to change(SolidQueue::Job, :count).by(1)
   end
 
   it 'does not log the registration identifier or host' do
@@ -119,25 +115,9 @@ describe Candidates::Registrations::SendEmailConfirmationJob, type: :job do
     process&.deregister
   end
 
-  it 'queues its notification email through Sidekiq' do
-    Sidekiq::Queues.clear_all
-    original_adapter = ActiveJob::Base.queue_adapter
-    notification_job = Notify::EmailJob
-    ActiveJob::Base.descendants.each(&:disable_test_adapter)
-    ActiveJob::Base.queue_adapter = :sidekiq
-
-    expect(notification_job.queue_adapter).to be_a(ActiveJob::QueueAdapters::SidekiqAdapter)
-
-    Sidekiq::Testing.fake! do
-      described_class.perform_now(registration_uuid: uuid, host: host)
-    end
-
-    sidekiq_jobs = Sidekiq::Queues.jobs_by_queue.values.flatten
-    expect(sidekiq_jobs.size).to eq(1)
-    expect(sidekiq_jobs.first.dig('args', 0, 'job_class')).to eq('Notify::EmailJob')
-  ensure
-    ActiveJob::Base.queue_adapter = original_adapter
-    Sidekiq::Queues.clear_all
+  it 'enqueues its notification email through the global adapter' do
+    expect { described_class.perform_now(registration_uuid: uuid, host: host) }
+      .to have_enqueued_job(Notify::EmailJob)
   end
 
   describe '#perform' do

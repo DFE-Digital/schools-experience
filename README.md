@@ -74,11 +74,13 @@ If you don't wish to use the first available Redis database, set `REDIS_URL` (e.
 
 ### Background jobs
 
-When running with `RAILS_ENV=production`, Sidekiq is needed for background job processing:
+When running with `RAILS_ENV=production`, Solid Queue is needed for background job processing and recurring tasks:
 
 ```bash
-bundle exec sidekiq --config config/sidekiq.yml
+bundle exec bin/jobs
 ```
+
+Sidekiq remains deployed only to drain work queued before the cutover (see the [cutover runbook](docs/documents/solid-queue-cutover-runbook.md)).
 
 ### Local HTTPS with Caddy
 

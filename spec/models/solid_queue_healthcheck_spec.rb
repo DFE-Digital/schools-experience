@@ -22,7 +22,8 @@ RSpec.describe SolidQueueHealthcheck do
   it "reports each recent process as healthy" do
     expect(described_class.new.to_h).to eq(
       checks: { worker: true, dispatcher: true, scheduler: true },
-      healthy: true
+      healthy: true,
+      failed_executions: 0
     )
   end
 
@@ -35,7 +36,8 @@ RSpec.describe SolidQueueHealthcheck do
     it "reports the Scheduler and overall check as unhealthy" do
       expect(described_class.new.to_h).to eq(
         checks: { worker: true, dispatcher: true, scheduler: false },
-        healthy: false
+        healthy: false,
+        failed_executions: 0
       )
     end
   end
@@ -46,8 +48,20 @@ RSpec.describe SolidQueueHealthcheck do
     it "reports the missing Scheduler and overall check as unhealthy" do
       expect(described_class.new.to_h).to eq(
         checks: { worker: true, dispatcher: true, scheduler: false },
-        healthy: false
+        healthy: false,
+        failed_executions: 0
       )
+    end
+  end
+
+  context "when jobs have failed" do
+    before do
+      job = SolidQueue::Job.create!(queue_name: "default", class_name: "Cron::SyncSchoolsJob")
+      SolidQueue::FailedExecution.create!(job: job, error: "boom")
+    end
+
+    it "reports the count for monitoring without marking the check unhealthy" do
+      expect(described_class.new.to_h).to include(healthy: true, failed_executions: 1)
     end
   end
 end
