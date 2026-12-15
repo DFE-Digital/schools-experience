@@ -46,7 +46,7 @@
       "name": "registration_wizard",
       "description": "Sends candidates through the database-backed registration wizard instead of the cache-backed registration flow",
       "enabled_for": {
-        "environments": ["development", "servertest"]
+        "environments": ["development"]
       }
     }
   ]
