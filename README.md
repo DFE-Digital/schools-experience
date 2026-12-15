@@ -107,7 +107,7 @@ For the schools/admin login flow to complete locally, the pre-production DfE Sig
 - RSpec
 - Cucumber
 - Dotenv (managing environment variables)
-- Dockerfile to package app for deployment
+- Dockerfile to package app for deployment (multi-stage: the default `production` target has no Node, compilers or test gems; the `ci` target adds test tooling and is used by CI. Node/Ruby versions are pinned via `ARG`s checked against `.tool-versions`, `.ruby-version` and `package.json` by `script/check_version_pins.sh`)
 - GOV.UK terraform files
 
 ## Getting started
