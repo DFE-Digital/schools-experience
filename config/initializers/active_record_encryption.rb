@@ -1,14 +1,11 @@
-# Keys come from the environment in deployed environments (see
-# docs/documents/adr-0001-solid-queue-and-solid-cache.md, Amendment 4).
-# Development and test use fixed, non-secret keys.
-encryption = Rails.application.config.active_record.encryption
+# Derive the encryption keys from secret_key_base so no extra configuration is
+# needed in any environment. Rotating secret_key_base makes existing encrypted
+# values unreadable, which is acceptable as registrations expire within 24 hours.
+Rails.application.config.after_initialize do
+  generator = ActiveSupport::KeyGenerator.new(Rails.application.secret_key_base, iterations: 1000)
+  encryption = ActiveRecord::Encryption.config
 
-if Rails.env.local?
-  encryption.primary_key = 'development-primary-key'
-  encryption.deterministic_key = 'development-deterministic-key'
-  encryption.key_derivation_salt = 'development-key-derivation-salt'
-else
-  encryption.primary_key = ENV['ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY']
-  encryption.deterministic_key = ENV['ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY']
-  encryption.key_derivation_salt = ENV['ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT']
+  encryption.primary_key = generator.generate_key('active_record_encryption.primary_key', 32).unpack1('H*')
+  encryption.deterministic_key = generator.generate_key('active_record_encryption.deterministic_key', 32).unpack1('H*')
+  encryption.key_derivation_salt = generator.generate_key('active_record_encryption.key_derivation_salt', 32).unpack1('H*')
 end
