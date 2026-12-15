@@ -90,7 +90,6 @@ If required Exceptions Notifications can be sent to Sentry.
 
 `DB_PASSWORD` - password for postgres
 
-REDIS_URL - url for Redis server, defaults to local Redis server
 
 ## Redirection
 

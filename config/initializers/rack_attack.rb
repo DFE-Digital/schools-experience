@@ -72,7 +72,7 @@ module Rack
     %i[safelisted? blocklisted? throttled? tracked?].each do |method|
       define_method(method) do |request|
         super(request)
-      rescue *TRANSIENT_REDIS_ERRORS, ActiveRecord::ActiveRecordError => e
+      rescue ActiveRecord::ActiveRecordError, SystemCallError, IOError, ::Timeout::Error => e
         Sentry.capture_exception(e, level: :warning)
         false
       end

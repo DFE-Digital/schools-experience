@@ -91,10 +91,6 @@ RSpec.configure do |config|
       system("yarn build && yarn build:css", exception: true)
     end
   end
-
-  config.after :suite do
-    REDIS.keys("test:*").each { |k| REDIS.del k }
-  end
 end
 
 Shoulda::Matchers.configure do |config|

@@ -67,15 +67,11 @@ Rails.application.configure do
   # Uncomment if you wish to allow Action Cable access from any origin.
   # config.action_cable.disable_request_forgery_protection = true
 
-  # Use Redis for Session and cache if REDIS_URL or REDIS_CACHE_URL is set
-  config.cache_store = :redis_cache_store,
-                       {
-                         url: ENV['REDIS_CACHE_URL'].presence || ENV['REDIS_URL']
-                       }
+  config.cache_store = :memory_store
 
   config.session_store :cache_store,
     key: 'schoolex-session',
-    expire_after: 1.hour, # Sets explicit TTL for Session Redis keys
+    expire_after: 1.hour,
     same_site: :lax
 
   config.after_initialize do

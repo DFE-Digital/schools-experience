@@ -3,7 +3,7 @@
 set -eu
 
 MODE=NOTSET
-MODE_ERROR="Mode must be one of (  -s (sidekiq), -c (brakeman), -f (frontend), -r (rubocop) , -x (database) , -y (cucumber) , -z (rspec), -s (shell) )"
+MODE_ERROR="Mode must be one of ( -c (brakeman), -f (frontend), -r (rubocop), -x (database or shell), -y (cucumber), -z (rspec) )"
 
 while [[ $# -gt 0 ]]; do
   key="$1"
@@ -81,14 +81,6 @@ while [[ $# -gt 0 ]]; do
           fi
 	  shift
       ;;
-    -s|sidekiq)
-	  if [[ ${MODE} != "NOTSET" ]] ; then
-		  echo ${MODE_ERROR}
-	  else
-	          MODE=SIDEKIQ
-          fi
-	  shift
-      ;;
     *)    # unknown option
 	  echo Unknown Option
 	  shift
@@ -100,11 +92,6 @@ done
 if [[ ${MODE} == "FRONTEND" ]] ; then
 	  echo Running Frontend
           bundle exec rails server
-elif [[ ${MODE} == "SIDEKIQ" ]] ; then
-	  echo Waiting one minute
-	  sleep 60
-	  echo Running Sidekiq Jobs
-    PORT=3000 bundle exec sidekiq -C config/sidekiq.yml
 elif [[ ${MODE} == "RUBOCOP" ]] ; then
 	  echo Running Rubocop
 	  bundle exec rubocop app config lib features spec --format json --out=/app/out/rubocop-result.json

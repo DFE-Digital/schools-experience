@@ -11,7 +11,6 @@ services:
      environment:
        - RAILS_ENV=test
        - DATABASE_URL=postgis://postgres:secret@postgres:5432/school_experience
-       - REDIS_URL=redis://redis:6379/1
        - SECRET_KEY_BASE=stubbed
        - SKIP_FORCE_SSL=true
        - WEB_URL=postgis://postgres:secret@postgres:5432/school_experience
@@ -22,17 +21,17 @@ services:
        - ${PWD}/out:/app/out
        - ${PWD}/coverage:/app/coverage
 
-   sidekiq-jobs:
+   solid-queue-jobs:
      user: root
      image: ${IMAGE}
-     command: "sidekiq"
+     entrypoint: ["bundle", "exec", "bin/jobs"]
      restart: always
      healthcheck:
        disable: true
      environment:
-       - RAILS_ENV=test
+       - RAILS_ENV=servertest
        - DATABASE_URL=postgis://postgres:secret@postgres:5432/school_experience
-       - REDIS_URL=redis://redis:6379/1
+       - DATABASE_CONNECTION_POOL_SIZE=6
        - SECRET_KEY_BASE=stubbed
        - SKIP_FORCE_SSL=true
        - WEB_URL=postgis://postgres:secret@postgres:5432/school_experience
@@ -49,7 +48,6 @@ services:
      environment:
        - RAILS_ENV=test
        - DATABASE_URL=postgis://postgres:secret@postgres:5432/school_experience
-       - REDIS_URL=redis://redis:6379/1
        - SECRET_KEY_BASE=stubbed
        - SKIP_FORCE_SSL=true
        - WEB_URL=postgis://postgres:secret@postgres:5432/school_experience
@@ -61,8 +59,6 @@ services:
      depends_on:
        postgres:
           condition: service_healthy
-       redis:
-          condition: service_healthy
 
    postgres:
      image: postgis/postgis:17-3.6-alpine
@@ -72,14 +68,6 @@ services:
        - POSTGRES_DB=school_experience
      healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
-   redis:
-     image: redis:5-alpine
-     healthcheck:
-      test: ["CMD", "redis-cli","ping"]
       interval: 5s
       timeout: 5s
       retries: 5

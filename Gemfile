@@ -36,16 +36,10 @@ gem 'propshaft'
 # Install Semantic Logger, this is needed to make Logit.io work
 gem 'amazing_print'
 
-# NB: Do not update rails_semantic_logger to version 5 as it is not compatible with sidekiq 6.5.5
 gem 'rails_semantic_logger', '~> 4.20', '< 5.0'
 
 # Reduces boot times through caching; required in config/boot.rb
 gem 'bootsnap', '>= 1.1.0', require: false
-
-# NB: Do not update Sidekiq beyond version 6.5.5, as newer versions are incompatible
-# with the Redis instance we are using on AKS
-gem "sidekiq", "=6.5.5", "< 6.5.6"
-gem "sidekiq-cron"
 
 # Metrics
 gem "webrick"
@@ -53,7 +47,6 @@ gem 'yabeda-http_requests'
 gem 'yabeda-prometheus'
 gem 'yabeda-puma-plugin'
 gem 'yabeda-rails'
-gem 'yabeda-sidekiq'
 
 gem 'dotenv-rails', '>= 2.7.6'
 
@@ -64,11 +57,6 @@ gem 'notifications-ruby-client'
 gem 'acts_as_list'
 gem 'daemons'
 
-# Pinned to < 3 until Sidekiq is upgraded to 7.x. Sidekiq 6.5.5's scheduler
-# calls ConnectionPool::TimedStack#pop with a positional arg, which
-# connection_pool 3.0 made keyword-only (raises ArgumentError otherwise).
-gem "connection_pool", "< 3"
-gem "redis", "~> 4.7"
 gem "solid_cache", "~> 1.0"
 gem "mission_control-jobs", "~> 1.3"
 
@@ -88,7 +76,6 @@ gem "rolify"
 gem 'phonelib'
 gem 'sentry-rails'
 gem 'sentry-ruby'
-gem 'sentry-sidekiq'
 
 gem 'rack-attack'
 gem 'rack-rewrite'

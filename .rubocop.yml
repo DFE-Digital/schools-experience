@@ -107,12 +107,6 @@ Metrics/BlockLength:
 Layout/ArgumentAlignment:
   Enabled: false
 
-# We have specific keywords we need to receive but not use in the error handler
-# for Redis connections
-Lint/UnusedBlockArgument:
-  Exclude:
-    - config/environments/*
-
 Lint/MissingSuper:
   Enabled: false
 

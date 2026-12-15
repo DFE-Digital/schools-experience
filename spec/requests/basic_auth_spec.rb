@@ -3,9 +3,6 @@ require "rails_helper"
 describe "Basic authentication", type: :request do
   before do
     allow(ENV).to receive(:[]).and_call_original
-    allow(ENV).to receive(:[]).with("REDIS_URL").and_return("redis://localhost:6379/1")
-
-    allow(REDIS).to receive(:ping).and_return("PONG")
     allow(ApplicationRecord).to receive(:connected?).and_return(true)
 
     operations_api = instance_double(

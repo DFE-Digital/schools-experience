@@ -1,5 +1,3 @@
-# Handles mapping the user's browser session to the registration data stored in
-# redis.
 module Candidates
   module Registrations
     module CurrentRegistration

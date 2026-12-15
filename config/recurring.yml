@@ -9,7 +9,7 @@
 #     priority: 2
 #     schedule: at 5am every day
 
-# Sidekiq Cron evaluated schedules in UTC; preserve the existing run times.
+# Schedules are evaluated in UTC.
 development: &recurring
   sync_schools:
     class: Cron::SyncSchoolsJob

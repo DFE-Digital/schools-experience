@@ -17,10 +17,6 @@ describe HealthchecksController, type: :request do
 
     allow(Schools::DFESignInAPI::Healthcheck).to receive(:new).and_return(dfe_healthcheck)
 
-    allow(ENV).to receive(:[]).with("REDIS_URL").and_return \
-      "redis://localhost:6379/1"
-    allow(REDIS).to receive(:ping).and_return("PONG")
-
     allow(ApplicationRecord).to \
       receive(:connected?).and_return(true)
   end
@@ -38,7 +34,7 @@ describe HealthchecksController, type: :request do
 
     context 'with unhealthy Cache' do
       before do
-        allow(REDIS).to receive(:ping) { raise Redis::TimeoutError }
+        allow(SolidCache::Store).to receive(:new).and_raise(ActiveRecord::ConnectionNotEstablished)
 
         get healthcheck_path
       end
@@ -188,7 +184,7 @@ describe HealthchecksController, type: :request do
 
     context 'with unhealthy Cache' do
       before do
-        allow(REDIS).to receive(:ping) { raise Redis::TimeoutError }
+        allow(SolidCache::Store).to receive(:new).and_raise(ActiveRecord::ConnectionNotEstablished)
 
         get api_health_path
       end
