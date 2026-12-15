@@ -3,7 +3,6 @@ module Candidates
     class StepsController < ApplicationController
       include CurrentRegistration
 
-      before_action :require_registration_wizard
       before_action :render_expired, if: :registration_expired?
 
       def show
@@ -35,11 +34,23 @@ module Candidates
       end
 
       def after_save_path
+        return candidates_school_registration_sign_in_path(@school) if match_with_existing_candidate?
+
         wizard.next_step ? wizard.next_step_path : candidates_school_registration_preview_path(@school)
       end
 
-      def require_registration_wizard
-        head :not_found unless Feature.enabled?(:registration_wizard)
+      # An unverified email that matches a Get Into Teaching record must be verified before we go on.
+      def match_with_existing_candidate?
+        wizard.current_step_name == :personal_information && !candidate_signed_in? &&
+          verification_code.issue_verification_code
+      end
+
+      def verification_code
+        Candidates::VerificationCode.new(
+          email: current_registration.email,
+          firstname: current_registration.first_name,
+          lastname: current_registration.last_name
+        )
       end
 
       def render_expired

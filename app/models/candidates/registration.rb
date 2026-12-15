@@ -1,6 +1,7 @@
 module Candidates
   class Registration < ApplicationRecord
     include Expirable
+    include GitisPrefill
 
     self.table_name = 'candidate_registrations'
 

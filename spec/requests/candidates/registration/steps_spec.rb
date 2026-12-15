@@ -17,6 +17,8 @@ RSpec.describe 'Candidates::Registration steps', type: :request do
   end
 
   context 'when the registration wizard is switched on' do
+    include_context 'when the API candidate does not match back'
+
     before { allow(Feature).to receive(:enabled?).with(:registration_wizard).and_return(true) }
 
     it 'shows the first step for a flexible school' do
@@ -71,9 +73,8 @@ RSpec.describe 'Candidates::Registration steps', type: :request do
       expect(response).to redirect_to(candidates_school_registration_step_path(school, :subject_and_date_information))
     end
   end
-end
 
-RSpec.describe 'Candidates::Registration step forms', type: :request do
+  describe 'step forms' do
   before do
     allow(Feature).to receive(:enabled?).and_call_original
     allow(Feature).to receive(:enabled?).with(:registration_wizard).and_return(true)
@@ -97,4 +98,5 @@ RSpec.describe 'Candidates::Registration step forms', type: :request do
       expect(response).to have_http_status(:ok), "#{step} returned #{response.status}"
     end
   end
+end
 end

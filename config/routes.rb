@@ -179,6 +179,7 @@ Rails.application.routes.draw do
         ]
         get 'registration/:step', to: 'steps#show', as: :registration_step, constraints: { step: Regexp.union(steps) }
         patch 'registration/:step', to: 'steps#update', constraints: { step: Regexp.union(steps) }
+        resource :registration_sign_in, path: 'registration/sign_in', only: %i[show create update], controller: 'sign_ins'
         get 'registration/preview', to: 'previews#show', as: :registration_preview
       end
 

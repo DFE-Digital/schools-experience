@@ -1,0 +1,53 @@
+<% self.page_title = 'We already have your details' %>
+<% content_for :back_link do govuk_back_link; end %>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <%= form_for @verification_code, url: candidates_school_registration_sign_in_path(@school), method: :put do |f| %>
+      <%= f.govuk_error_summary %>
+
+      <h1>You’re already registered with us</h1>
+      <p>
+        The details you have entered match our records.
+        You could have given them to us when you:
+      </p>
+
+      <ul class="govuk-list govuk-list--bullet">
+        <li>attended one of our teaching events</li>
+        <li>previously used this service</li>
+        <li>
+          registered with our
+          <a href="https://getintoteaching.education.gov.uk/" class="govuk-link">
+            Get Into Teaching service
+          </a>
+        </li>
+      </ul>
+
+      <h2>Verify your details to continue</h2>
+
+      <p>We've emailed a verification code to:</p>
+
+      <ul class="govuk-list govuk-list--bullet">
+        <li><%= current_registration.email %></li>
+      </ul>
+
+      <%= f.hidden_field :email %>
+      <%= f.hidden_field :firstname %>
+      <%= f.hidden_field :lastname %>
+
+      <%= f.govuk_text_field :code %>
+
+      <%= f.govuk_submit "Submit" %>
+    <% end %>
+
+    <p>
+      <strong>The verification code will expire in 15 minutes</strong>
+    </p>
+
+    <p>Check your spam or junk folder if you cannot find the email.</p>
+
+    <p>If you have not had an email from us, we can resend your verification code:</p>
+
+    <%= govuk_button_to "Resend verification code", candidates_school_registration_sign_in_path(@school), secondary: true %>
+  </div>
+</div>

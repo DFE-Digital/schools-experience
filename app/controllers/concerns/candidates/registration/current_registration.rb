@@ -6,22 +6,33 @@ module Candidates
       extend ActiveSupport::Concern
 
       included do
+        include GitisAuthentication
+
+        before_action :require_registration_wizard
         before_action :set_school
         helper_method :current_registration, :candidate_signed_in?
       end
 
     private
 
+      def require_registration_wizard
+        head :not_found unless Feature.enabled?(:registration_wizard)
+      end
+
       def set_school
         @school = Bookings::School.find_by!(urn: params[:school_id])
       end
 
       def current_registration
-        @current_registration ||= find_registration || @school.candidate_registrations.new
+        @current_registration ||= (find_registration || @school.candidate_registrations.new).tap do |registration|
+          registration.prefill_from(current_contact) if current_contact
+        end
       end
 
-      def candidate_signed_in?
-        current_registration.email_confirmed_at?
+      # A different candidate signing in must not inherit someone else's in-progress registration.
+      def delete_registration_sessions!
+        cookies.delete(:registrations)
+        @current_registration = nil
       end
 
       def registration_expired?

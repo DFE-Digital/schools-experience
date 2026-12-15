@@ -10,7 +10,7 @@ module Rack
 
     FAIL2BAN_REGEX = Regexp.union(FAIL2BAN_LIST).freeze
 
-    VERIFICATION_CODE_PATH = %r{\A/candidates/(signin(?:\.[^/]+)?|verify/[^/]+)/?\z}
+    VERIFICATION_CODE_PATH = %r{\A/candidates/(signin(?:\.[^/]+)?|verify/[^/]+|schools/[^/]+/registration/sign_in)/?\z}
     VERIFICATION_LINK_PATH = %r{\A/candidates/verify/[^/]+/[^/]+/[^/]+/?\z}
 
     def self.verification_code_attempt?(req)
