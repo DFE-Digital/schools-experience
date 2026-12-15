@@ -15,7 +15,7 @@ module Candidates
       end
 
       def update
-        @verification_code = Candidates::VerificationCode.new(verification_code_params)
+        @verification_code = verification_code.tap { |code| code.code = verification_code_params[:code] }
 
         if (candidate_data = @verification_code.exchange)
           sign_in_and_continue(candidate_data)
@@ -46,7 +46,7 @@ module Candidates
       end
 
       def verification_code_params
-        params.require(:candidates_verification_code).permit(:code, :email, :firstname, :lastname)
+        params.require(:candidates_verification_code).permit(:code)
       end
 
       def require_personal_information

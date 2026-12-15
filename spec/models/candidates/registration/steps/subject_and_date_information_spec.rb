@@ -17,6 +17,11 @@ RSpec.describe Candidates::Registration::Steps::SubjectAndDateInformation do
     expect(step_for(bookings_placement_date_id: date.id)).to be_valid
   end
 
+  it "rejects another school's date" do
+    other = create(:bookings_placement_date, bookings_school: create(:bookings_school))
+    expect(step_for(bookings_placement_date_id: other.id)).not_to be_valid
+  end
+
   it 'requires a subject for a subject specific date' do
     maths = Bookings::Subject.find_by!(name: 'Maths')
     school.subjects << maths

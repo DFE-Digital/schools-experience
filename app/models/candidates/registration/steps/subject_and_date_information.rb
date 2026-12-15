@@ -8,6 +8,7 @@ module Candidates
         attribute :bookings_subject_id, :integer
 
         validates :bookings_placement_date_id, presence: true
+        validate :placement_date_belongs_to_school, if: -> { bookings_placement_date_id }
         validates :bookings_subject_id, presence: true, if: :subject_specific_date?
         validate :subject_offered_on_date, if: -> { subject_specific_date? && bookings_subject_id }
 
@@ -51,6 +52,10 @@ module Candidates
 
         def subject_specific_date?
           placement_date&.subject_specific?
+        end
+
+        def placement_date_belongs_to_school
+          errors.add :bookings_placement_date_id, :invalid unless placement_date
         end
 
         def subject_offered_on_date
