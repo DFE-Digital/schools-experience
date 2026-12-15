@@ -46,6 +46,9 @@ jobs:
         with:
           dockerfile: "Dockerfile"
 
+      - name: Check Dockerfile version pins
+        run: script/check_version_pins.sh
+
       - name: Get Short SHA
         id: sha
         run: |
