@@ -155,6 +155,13 @@ module Bookings
       end
     end
 
+    def self.create_from_registration!(attributes)
+      new(attributes).tap do |r|
+        r.experience_type = r.resolve_experience_type
+        r.save!(context: :creating_placement_request_from_registration_session)
+      end
+    end
+
     def sent_at
       created_at
     end

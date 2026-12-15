@@ -57,11 +57,17 @@ module Candidates
       end
 
       def first_incomplete_step_path
-        route_strategy.resolve(step_id: flow_path.find { |step_id| !valid?(step_id) } || root_step)
+        route_strategy.resolve(step_id: full_flow.find { |step_id| !valid?(step_id) } || root_step)
       end
 
       def complete?
-        valid_path.last == :background_check && valid_path.size == flow_path.size
+        full_flow.all? { |step_id| valid?(step_id) }
+      end
+
+    private
+
+      def full_flow
+        flow_path(:background_check)
       end
     end
   end
