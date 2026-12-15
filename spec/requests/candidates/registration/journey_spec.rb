@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe 'Candidates::Registration journey', type: :request do
+  include Candidates::SchoolHelper
+
   include ActiveJob::TestHelper
   include_context 'when the API candidate does not match back'
 
@@ -29,11 +31,11 @@ RSpec.describe 'Candidates::Registration journey', type: :request do
   it 'takes a candidate from the first step to a placement request' do
     step = :personal_information
     while answers.key?(step)
-      patch candidates_school_registration_step_path(school, step), params: { step => answers.fetch(step) }
+      patch registration_step_path(school, step), params: { step => answers.fetch(step) }
       expect(response).to have_http_status(:redirect), "#{step} did not save"
       break if response.location.include?('/registration/preview')
 
-      step = response.location[%r{/registration/(\w+)\z}, 1].to_sym
+      step = response.location[%r{/registration/([\w-]+)\z}, 1].tr("-", "_").to_sym
     end
 
     get candidates_school_registration_preview_path(school)

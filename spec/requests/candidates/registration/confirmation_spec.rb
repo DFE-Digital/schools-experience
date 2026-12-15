@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe 'Candidates::Registration preview and confirmation', type: :request do
+  include Candidates::SchoolHelper
+
   include ActiveJob::TestHelper
   include_context 'when the API candidate does not match back'
 
@@ -9,7 +11,7 @@ RSpec.describe 'Candidates::Registration preview and confirmation', type: :reque
     school.subjects << (Bookings::Subject.find_by(name: 'Maths') || create(:bookings_subject, name: 'Maths'))
 
     # Going through the first step hands the browser its registration cookie.
-    patch candidates_school_registration_step_path(school, :personal_information),
+    patch registration_step_path(school, :personal_information),
       params: { personal_information: { first_name: 'Ada', last_name: 'Lovelace', email: 'ada@example.com' } }
 
     Candidates::Registration.last.tap { |r| r.update!(
@@ -31,20 +33,20 @@ RSpec.describe 'Candidates::Registration preview and confirmation', type: :reque
       get candidates_school_registration_preview_path(school)
 
       expect(response.body).to include('Ada Lovelace', '1 High Street, Manchester, M1 1AA', 'Learn how to teach', 'Any Monday')
-      expect(response.body).to include(candidates_school_registration_step_path(school, :education, change: true).split('?').first)
+      expect(response.body).to include(registration_step_path(school, :education, change: true).split('?').first)
     end
 
     it 'sends an unfinished registration to its first incomplete step' do
       registration.update!(objectives: nil)
       get candidates_school_registration_preview_path(school)
 
-      expect(response).to redirect_to(candidates_school_registration_step_path(school, :placement_preference))
+      expect(response).to redirect_to(registration_step_path(school, :placement_preference))
     end
   end
 
   describe 'saving a changed answer' do
     it 'returns to the preview' do
-      patch candidates_school_registration_step_path(school, :placement_preference, change: true),
+      patch registration_step_path(school, :placement_preference, change: true),
         params: { placement_preference: { objectives: 'Something new' } }
 
       expect(response).to redirect_to(candidates_school_registration_preview_path(school))

@@ -17,7 +17,7 @@ module Candidates
           render_expired
         end
       rescue Registration::Completable::Incomplete
-        redirect_to candidates_school_registration_step_path(@school, :personal_information)
+        redirect_to helpers.registration_step_path(@school, :personal_information)
       end
     end
   end

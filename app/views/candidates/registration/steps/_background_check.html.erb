@@ -3,7 +3,7 @@
 
 <div class="govuk-grid-row">
   <div class="govuk-grid-column-two-thirds">
-    <%= form_for background_check, url: candidates_school_registration_step_path(@school, :background_check, change: params[:change]), method: :patch do |f| %>
+    <%= form_for background_check, url: registration_step_path(@school, :background_check, change: params[:change]), method: :patch do |f| %>
       <%= f.govuk_error_summary %>
 
       <h1 class="govuk-heading-l">Background and security checks</h1>

@@ -9,7 +9,7 @@
   <div class="govuk-grid-column-full">
     <div class="govuk-grid-row">
       <div class="govuk-grid-column-two-thirds">
-        <%= form_for contact_information, url: candidates_school_registration_step_path(@school, :contact_information, change: params[:change]), method: :patch do |f| %>
+        <%= form_for contact_information, url: registration_step_path(@school, :contact_information, change: params[:change]), method: :patch do |f| %>
           <%= f.govuk_error_summary %>
 
           <h1 class="govuk-heading-l">

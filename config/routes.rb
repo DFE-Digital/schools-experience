@@ -174,12 +174,12 @@ Rails.application.routes.draw do
     resources :schools, only: %i[index show create] do
       scope module: :registration do
         steps = %w[
-          subject_and_date_information personal_information contact_information education
-          teaching_preference placement_preference availability_preference background_check
+          subject-and-date-information personal-information contact-information education
+          teaching-preference placement-preference availability-preference background-check
         ]
         get 'registration/:step', to: 'steps#show', as: :registration_step, constraints: { step: Regexp.union(steps) }
         patch 'registration/:step', to: 'steps#update', constraints: { step: Regexp.union(steps) }
-        resource :registration_sign_in, path: 'registration/sign_in', only: %i[show create update], controller: 'sign_ins'
+        resource :registration_sign_in, path: 'registration/sign-in', only: %i[show create update], controller: 'sign_ins'
         get 'registration/preview', to: 'previews#show', as: :registration_preview
         get 'registration/completed', to: 'completions#show', as: :registration_completion
         get 'registration/confirmation/link', to: 'confirmation_links#show', as: :registration_confirmation_link

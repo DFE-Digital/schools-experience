@@ -23,19 +23,19 @@
         <%= summary_row \
           'Full name',
           @preview.full_name,
-          candidates_school_registration_step_path(@school, :personal_information, change: true, anchor: 'personal_information_first_name_container') %>
+          registration_step_path(@school, :personal_information, change: true, anchor: 'personal_information_first_name_container') %>
 
       <% end %>
 
       <%= summary_row \
         'Address',
         @preview.full_address,
-        candidates_school_registration_step_path(@school, :contact_information, change: true, anchor: 'contact_information_building_container') %>
+        registration_step_path(@school, :contact_information, change: true, anchor: 'contact_information_building_container') %>
 
       <%= summary_row \
         'UK telephone number',
         @preview.phone,
-        candidates_school_registration_step_path(@school, :contact_information, change: true, anchor: 'contact_information_phone_container') %>
+        registration_step_path(@school, :contact_information, change: true, anchor: 'contact_information_phone_container') %>
 
       <%- if @preview.read_only? -%>
         <%= summary_row 'Email address', @preview.email %>
@@ -43,7 +43,7 @@
         <%= summary_row \
           'Email address',
           @preview.email,
-          candidates_school_registration_step_path(@school, :personal_information, change: true, anchor: 'personal_information_email_container') %>
+          registration_step_path(@school, :personal_information, change: true, anchor: 'personal_information_email_container') %>
       <%- end -%>
     </dl>
 
@@ -58,51 +58,51 @@
         <%= summary_row \
           'Start date and subject',
           safe_join([tag.li(@preview.placement_date.to_s), (tag.li(@preview.subject.name) if @preview.subject)]).then { |items| tag.ul(items, class: 'govuk-list') },
-          candidates_school_registration_step_path(@school, :subject_and_date_information, change: true) %>
+          registration_step_path(@school, :subject_and_date_information, change: true) %>
 
       <% else %>
 
         <%= summary_row \
           'Experience availability',
           safe_format(@preview.availability),
-          candidates_school_registration_step_path(@school, :availability_preference, change: true, anchor: 'availability_preference_availability_container') %>
+          registration_step_path(@school, :availability_preference, change: true, anchor: 'availability_preference_availability_container') %>
 
       <%- end -%>
 
       <%= summary_row \
         'What you want to get out of school experience',
         @preview.objectives,
-        candidates_school_registration_step_path(@school, :placement_preference, change: true, anchor: 'placement_preference_objectives_container') %>
+        registration_step_path(@school, :placement_preference, change: true, anchor: 'placement_preference_objectives_container') %>
 
       <%= summary_row \
         'Degree stage',
         @preview.degree_stage,
-        candidates_school_registration_step_path(@school, :education, change: true, anchor: 'education_degree_stage_container') %>
+        registration_step_path(@school, :education, change: true, anchor: 'education_degree_stage_container') %>
 
       <%= summary_row \
         'Degree subject',
         @preview.degree_subject,
-        candidates_school_registration_step_path(@school, :education, change: true, anchor: 'education_degree_subject_container') %>
+        registration_step_path(@school, :education, change: true, anchor: 'education_degree_subject_container') %>
 
       <%= summary_row \
         'Teaching stage',
         @preview.teaching_stage,
-        candidates_school_registration_step_path(@school, :teaching_preference, change: true, anchor: 'teaching_preference_teaching_stage_container') %>
+        registration_step_path(@school, :teaching_preference, change: true, anchor: 'teaching_preference_teaching_stage_container') %>
 
       <%= summary_row \
         'Teaching subject - first choice',
         @preview.subject_first_choice,
-        candidates_school_registration_step_path(@school, :teaching_preference, change: true, anchor: 'teaching_preference_subject_first_choice_container') %>
+        registration_step_path(@school, :teaching_preference, change: true, anchor: 'teaching_preference_subject_first_choice_container') %>
 
       <%= summary_row \
         'Teaching subject - second choice',
         @preview.subject_second_choice,
-        candidates_school_registration_step_path(@school, :teaching_preference, change: true, anchor: 'teaching_preference_subject_second_choice_container') %>
+        registration_step_path(@school, :teaching_preference, change: true, anchor: 'teaching_preference_subject_second_choice_container') %>
 
       <%= summary_row \
         'DBS certificate',
         @preview.dbs_check_document,
-        candidates_school_registration_step_path(@school, :background_check, change: true, anchor: 'background_check_has_dbs_check_container') %>
+        registration_step_path(@school, :background_check, change: true, anchor: 'background_check_has_dbs_check_container') %>
     </dl>
 
     <div class="govuk-form-group">

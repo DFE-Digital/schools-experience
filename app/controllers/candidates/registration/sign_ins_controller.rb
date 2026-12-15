@@ -34,7 +34,7 @@ module Candidates
         @current_registration = nil
         current_registration.save!
         remember_registration
-        redirect_to candidates_school_registration_step_path(@school, :contact_information)
+        redirect_to helpers.registration_step_path(@school, :contact_information)
       end
 
       def verification_code
@@ -50,7 +50,7 @@ module Candidates
       end
 
       def require_personal_information
-        redirect_to candidates_school_registration_step_path(@school, :personal_information) if current_registration.email.blank?
+        redirect_to helpers.registration_step_path(@school, :personal_information) if current_registration.email.blank?
       end
     end
   end

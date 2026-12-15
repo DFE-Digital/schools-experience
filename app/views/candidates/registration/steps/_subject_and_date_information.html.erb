@@ -3,7 +3,7 @@
 
 <div class="govuk-grid-row" id="placement-preference">
   <div class="govuk-grid-column-full">
-    <%= form_for subject_and_date_information, url: candidates_school_registration_step_path(@school, :subject_and_date_information, change: params[:change]), method: :patch do |f| %>
+    <%= form_for subject_and_date_information, url: registration_step_path(@school, :subject_and_date_information, change: params[:change]), method: :patch do |f| %>
       <%= f.govuk_error_summary %>
 
       <h1 class="govuk-heading-l">Choose a date</h1>

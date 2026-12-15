@@ -45,7 +45,9 @@ module Candidates
         DfE::Wizard::RouteStrategy::DynamicRoutes.new(
           state_store: state_store,
           path_builder: ->(step_id, _state_store, url_helpers, options) {
-            url_helpers.candidates_school_registration_step_path(school_id: school.urn, step: step_id, **options)
+            url_helpers.candidates_school_registration_step_path(
+              school_id: school.urn, step: step_id.to_s.tr("_", "-"), **options
+            )
           }
         )
       end

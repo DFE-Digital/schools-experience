@@ -4,7 +4,7 @@
 <div class="govuk-grid-row" id="availability-preference">
   <div class="govuk-grid-column-two-thirds">
 
-    <%= form_for availability_preference, url: candidates_school_registration_step_path(@school, :availability_preference, change: params[:change]), method: :patch do |f| %>
+    <%= form_for availability_preference, url: registration_step_path(@school, :availability_preference, change: params[:change]), method: :patch do |f| %>
       <%= f.govuk_error_summary %>
 
         <h1 class="govuk-heading-l">When are you available for school experience?</h1>

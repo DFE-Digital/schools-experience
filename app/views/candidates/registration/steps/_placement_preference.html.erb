@@ -3,7 +3,7 @@
 
 <div class="govuk-grid-row" id="placement-preference">
   <div class="govuk-grid-column-two-thirds">
-    <%= form_for placement_preference, url: candidates_school_registration_step_path(@school, :placement_preference, change: params[:change]), method: :patch do |f| %>
+    <%= form_for placement_preference, url: registration_step_path(@school, :placement_preference, change: params[:change]), method: :patch do |f| %>
       <%= f.govuk_error_summary %>
 
       <h1 class="govuk-heading-l">What do you want to get out of your school experience?</h1>

@@ -3,6 +3,7 @@ module Candidates
     class StepsController < ApplicationController
       include CurrentRegistration
 
+      before_action :normalize_step
       before_action :render_expired, if: :registration_expired?
 
       def show
@@ -24,6 +25,10 @@ module Candidates
       end
 
     private
+
+    def normalize_step
+      params[:step] = params[:step].tr("-", "_")
+    end
 
       def wizard
         @wizard ||= Wizard.new(

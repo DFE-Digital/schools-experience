@@ -2,7 +2,7 @@
 <% content_for :back_link do govuk_back_link; end %>
 
 <div id="teaching-preference">
-  <%= form_for teaching_preference, url: candidates_school_registration_step_path(@school, :teaching_preference, change: params[:change]), method: :patch, data: { controller: 'subject-preference-form' } do |f| %>
+  <%= form_for teaching_preference, url: registration_step_path(@school, :teaching_preference, change: params[:change]), method: :patch, data: { controller: 'subject-preference-form' } do |f| %>
     <%= f.govuk_error_summary %>
 
     <%= f.govuk_collection_radio_buttons :teaching_stage, f.object.available_teaching_stages, :to_s, :to_s, legend: { tag: "h1" } %>

@@ -1,6 +1,8 @@
 require 'rails_helper'
 
 RSpec.describe 'Candidates::Registration sign in', type: :request do
+  include Candidates::SchoolHelper
+
   let(:school) { create(:bookings_school) }
   let(:personal_information) { { first_name: 'Matthew', last_name: 'Richards', email: 'first@thisaddress.com' } }
 
@@ -10,7 +12,7 @@ RSpec.describe 'Candidates::Registration sign in', type: :request do
   end
 
   def submit_personal_information
-    patch candidates_school_registration_step_path(school, :personal_information),
+    patch registration_step_path(school, :personal_information),
       params: { personal_information: personal_information }
   end
 
@@ -20,7 +22,7 @@ RSpec.describe 'Candidates::Registration sign in', type: :request do
     it 'carries on to contact information' do
       submit_personal_information
 
-      expect(response).to redirect_to(candidates_school_registration_step_path(school, :contact_information))
+      expect(response).to redirect_to(registration_step_path(school, :contact_information))
     end
   end
 
@@ -51,7 +53,7 @@ RSpec.describe 'Candidates::Registration sign in', type: :request do
       end
 
       it 'signs the candidate in and prefills the registration from their record' do
-        expect(response).to redirect_to(candidates_school_registration_step_path(school, :contact_information))
+        expect(response).to redirect_to(registration_step_path(school, :contact_information))
         expect(Candidates::Registration.last).to have_attributes(
           read_only: true, phone: '07765 432 100', building: '1 High Street', gitis_contact_id: sign_up.candidate_id
         )
@@ -59,10 +61,10 @@ RSpec.describe 'Candidates::Registration sign in', type: :request do
       end
 
       it 'does not ask for verification again' do
-        patch candidates_school_registration_step_path(school, :personal_information),
+        patch registration_step_path(school, :personal_information),
           params: { personal_information: { first_name: 'Eve' } }
 
-        expect(response).to redirect_to(candidates_school_registration_step_path(school, :contact_information))
+        expect(response).to redirect_to(registration_step_path(school, :contact_information))
         expect(Candidates::Registration.last.first_name).to eq 'Matthew'
       end
     end
@@ -84,6 +86,6 @@ RSpec.describe 'Candidates::Registration sign in', type: :request do
   it 'sends a candidate with no personal information back to the start' do
     get candidates_school_registration_sign_in_path(school)
 
-    expect(response).to redirect_to(candidates_school_registration_step_path(school, :personal_information))
+    expect(response).to redirect_to(registration_step_path(school, :personal_information))
   end
 end
