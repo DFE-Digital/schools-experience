@@ -30,6 +30,8 @@ RSpec.describe Candidates::Registration::Steps::PersonalInformation do
   end
 
   it 'does not require names when read only' do
-    expect(described_class.new(email: 'ada@example.com', read_only: true)).to be_valid
+    step = described_class.new(email: 'ada@example.com')
+    step.wizard = Struct.new(:registration).new(Candidates::Registration.new(read_only: true))
+    expect(step).to be_valid
   end
 end
