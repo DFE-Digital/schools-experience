@@ -35,6 +35,10 @@ module Candidates
         @current_registration = nil
       end
 
+      def render_expired
+        render 'candidates/registrations/placement_requests/session_expired'
+      end
+
       def registration_expired?
         registration_token.present? && find_registration.nil?
       end

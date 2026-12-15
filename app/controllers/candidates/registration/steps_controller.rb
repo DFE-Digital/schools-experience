@@ -36,7 +36,9 @@ module Candidates
       def after_save_path
         return candidates_school_registration_sign_in_path(@school) if match_with_existing_candidate?
 
-        wizard.next_step ? wizard.next_step_path : candidates_school_registration_preview_path(@school)
+        return candidates_school_registration_preview_path(@school) if params[:change].present? || wizard.next_step.nil?
+
+        wizard.next_step_path
       end
 
       # An unverified email that matches a Get Into Teaching record must be verified before we go on.
@@ -51,10 +53,6 @@ module Candidates
           firstname: current_registration.first_name,
           lastname: current_registration.last_name
         )
-      end
-
-      def render_expired
-        render 'candidates/registrations/placement_requests/session_expired'
       end
     end
   end

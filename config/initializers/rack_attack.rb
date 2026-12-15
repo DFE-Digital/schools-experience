@@ -26,7 +26,7 @@ module Rack
 
       # Throttle candidate registration submissions by IP (5rpm)
       throttle("registrations/confirmation_email req/ip", limit: 3, period: 1.minute) do |req|
-        req.ip if req.post? && req.path.match?(/registrations\/confirmation_email/)
+        req.ip if req.post? && req.path.match?(/registrations?\/confirmation(_email)?(\/resend)?\z/)
       end
       # Share limits across all routes that exchange a six-digit code.
       throttle("candidates/verification_code req/ip", limit: 10, period: 1.minute) do |req|

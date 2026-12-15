@@ -15,6 +15,9 @@ module Candidates
     encrypts(*PERSONAL_DATA)
 
     has_secure_token :token
+    generates_token_for :email_confirmation, expires_in: Expirable::LIFETIME do
+      email
+    end
 
     belongs_to :school, class_name: 'Bookings::School', foreign_key: :bookings_school_id, inverse_of: false
     belongs_to :placement_request, class_name: 'Bookings::PlacementRequest', optional: true

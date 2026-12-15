@@ -1,0 +1,126 @@
+<% self.page_title = 'Check your answers' %>
+<% content_for :back_link do govuk_back_link; end %>
+
+<div class="govuk-grid-row" id="application-preview">
+  <%= form_with url: candidates_school_registration_confirmation_path(@school),
+        data: { controller: "prevent-double-click", action: "submit->prevent-double-click#disableSubmitButton" } do |f| %>
+
+  <%= invisible_captcha %>
+
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-l">Check your answers before requesting your school experience</h1>
+    <p>You'll receive an email with the following details once you've sent your school experience request.</p>
+    <p>Find out how we look after your data in our <a href="/privacy_policy" class="govuk-link">privacy policy</a></p>
+
+    <h2 class="govuk-heading-m">Personal details</h2>
+    <dl class="govuk-summary-list">
+      <%- if @preview.read_only? -%>
+
+        <%= summary_row 'Full name', @preview.full_name %>
+
+      <%- else -%>
+
+        <%= summary_row \
+          'Full name',
+          @preview.full_name,
+          candidates_school_registration_step_path(@school, :personal_information, change: true, anchor: 'personal_information_first_name_container') %>
+
+      <% end %>
+
+      <%= summary_row \
+        'Address',
+        @preview.full_address,
+        candidates_school_registration_step_path(@school, :contact_information, change: true, anchor: 'contact_information_building_container') %>
+
+      <%= summary_row \
+        'UK telephone number',
+        @preview.phone,
+        candidates_school_registration_step_path(@school, :contact_information, change: true, anchor: 'contact_information_phone_container') %>
+
+      <%- if @preview.read_only? -%>
+        <%= summary_row 'Email address', @preview.email %>
+      <%- else -%>
+        <%= summary_row \
+          'Email address',
+          @preview.email,
+          candidates_school_registration_step_path(@school, :personal_information, change: true, anchor: 'personal_information_email_container') %>
+      <%- end -%>
+    </dl>
+
+    <h2 class="govuk-heading-m">Request details</h2>
+    <dl class="govuk-summary-list">
+      <%= summary_row \
+        'School or college',
+        @preview.school_name %>
+
+      <%- if @preview.fixed_dates? -%>
+
+        <%= summary_row \
+          'Start date and subject',
+          safe_join([tag.li(@preview.placement_date.to_s), (tag.li(@preview.subject.name) if @preview.subject)]).then { |items| tag.ul(items, class: 'govuk-list') },
+          candidates_school_registration_step_path(@school, :subject_and_date_information, change: true) %>
+
+      <% else %>
+
+        <%= summary_row \
+          'Experience availability',
+          safe_format(@preview.availability),
+          candidates_school_registration_step_path(@school, :availability_preference, change: true, anchor: 'availability_preference_availability_container') %>
+
+      <%- end -%>
+
+      <%= summary_row \
+        'What you want to get out of school experience',
+        @preview.objectives,
+        candidates_school_registration_step_path(@school, :placement_preference, change: true, anchor: 'placement_preference_objectives_container') %>
+
+      <%= summary_row \
+        'Degree stage',
+        @preview.degree_stage,
+        candidates_school_registration_step_path(@school, :education, change: true, anchor: 'education_degree_stage_container') %>
+
+      <%= summary_row \
+        'Degree subject',
+        @preview.degree_subject,
+        candidates_school_registration_step_path(@school, :education, change: true, anchor: 'education_degree_subject_container') %>
+
+      <%= summary_row \
+        'Teaching stage',
+        @preview.teaching_stage,
+        candidates_school_registration_step_path(@school, :teaching_preference, change: true, anchor: 'teaching_preference_teaching_stage_container') %>
+
+      <%= summary_row \
+        'Teaching subject - first choice',
+        @preview.subject_first_choice,
+        candidates_school_registration_step_path(@school, :teaching_preference, change: true, anchor: 'teaching_preference_subject_first_choice_container') %>
+
+      <%= summary_row \
+        'Teaching subject - second choice',
+        @preview.subject_second_choice,
+        candidates_school_registration_step_path(@school, :teaching_preference, change: true, anchor: 'teaching_preference_subject_second_choice_container') %>
+
+      <%= summary_row \
+        'DBS certificate',
+        @preview.dbs_check_document,
+        candidates_school_registration_step_path(@school, :background_check, change: true, anchor: 'background_check_has_dbs_check_container') %>
+    </dl>
+
+    <div class="govuk-form-group">
+      <p>By continuing you're confirming that:</p>
+      <ul class="govuk-list govuk-list--bullet">
+        <li>the details you've provided are correct</li>
+        <li>you're aged 18 or over</li>
+        <li>you understand that the DfE's
+          <a href="https://getintoteaching.education.gov.uk/" class="govuk-link">Get Into Teaching service</a>
+          will use your personal details to provide you with
+          tailored advice and information about teacher training and a career as a teacher</li>
+      </ul>
+    </div>
+    <% if candidate_signed_in? %>
+      <%= f.govuk_submit 'Accept and send', class: 'govuk-button', data: { prevent_double_click_target: "submitButton" } %>
+    <% else %>
+      <%= f.govuk_submit 'Continue', class: 'govuk-button', data: { prevent_double_click_target: "submitButton" } %>
+    <% end %>
+  </div>
+  <% end %>
+</div>

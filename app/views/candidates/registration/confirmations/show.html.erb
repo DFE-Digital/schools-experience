@@ -1,0 +1,41 @@
+<% self.page_title = 'Check your email to complete your request' %>
+<% content_for :back_link do govuk_back_link; end %>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-l">
+      Check your email to complete your request
+    </h1>
+
+    <p>
+      We've sent a link to the following email address:
+    </p>
+
+    <ul class="govuk-list govuk-list--bullet">
+      <li><%= @email %></li>
+    </ul>
+
+    <p>
+      You need to <strong>select the link to confirm your request</strong>
+      for school experience at <%= @school.name %>.
+    </p>
+
+    <p>
+      <strong>The link will expire within 24 hours.</strong>
+    </p>
+
+    <p>
+      If you cannot find the message in your inbox:
+    </p>
+
+    <ul class="govuk-list govuk-list--bullet">
+      <li>check your spam and other mailbox folders</li>
+    </ul>
+
+    <p>
+      If you still cannot find or have not received the message and link:
+    </p>
+
+    <%= govuk_button_to 'Resend link', candidates_school_registration_confirmation_resend_path(@school), secondary: true %>
+  </div>
+</div>
