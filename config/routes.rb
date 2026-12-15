@@ -1,16 +1,6 @@
 Rails.application.routes.draw do
   # For details on the DSL available within this file, see https://guides.rubyonrails.org/routing.html
 
-  unless Rails.env.development?
-    basic_auth = lambda do |username, password|
-      ActiveSupport::SecurityUtils.secure_compare(::Digest::SHA256.hexdigest(username), ::Digest::SHA256.hexdigest(ENV["SECURE_USERNAME"])) &
-        ActiveSupport::SecurityUtils.secure_compare(::Digest::SHA256.hexdigest(password), ::Digest::SHA256.hexdigest(ENV["SECURE_PASSWORD"]))
-    end
-
-    Sidekiq::Web.use Rack::Auth::Basic, &basic_auth
-    MissionControl::Jobs::Engine.middleware.use Rack::Auth::Basic, &basic_auth
-  end
-
   mount Sidekiq::Web => "/sidekiq" unless Rails.env.production?
   mount MissionControl::Jobs::Engine, at: "/jobs" unless Rails.env.production?
   mount Yabeda::Prometheus::Exporter => '/metrics'
