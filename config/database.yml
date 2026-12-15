@@ -89,8 +89,5 @@ production: &production
   keepalives_interval: 20
   keepalives_count: 3
 
-servertest:
-  <<: *production
-
 staging:
   <<: *production

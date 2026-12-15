@@ -207,7 +207,6 @@ Rails/UnknownEnv:
   Environments:
     - development
     - test
-    - servertest
     - staging
     - production
 

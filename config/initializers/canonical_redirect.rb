@@ -1,4 +1,4 @@
-if ENV['CANONICAL_DOMAIN'].present? || Rails.env.test? || Rails.env.servertest?
+if ENV['CANONICAL_DOMAIN'].present? || Rails.env.test?
   Rails.application.config.middleware.insert(0, Rack::Rewrite) do
     proto = Rails.application.config.force_ssl ? "https" : "http"
 

@@ -33,8 +33,5 @@ test:
 staging:
   <<: *default
 
-servertest:
-  <<: *default
-
 production:
   <<: *default

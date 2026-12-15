@@ -19,8 +19,8 @@ describe FeatureFlagsController, type: :request do
       expect(subject).to include("This is a test feature flag")
       expect(subject).to include("This is another test feature flag")
 
-      expect(subject).to include("check").exactly(5).times
-      expect(subject).to include("cross").exactly(5).times
+      expect(subject).to include("check").exactly(4).times
+      expect(subject).to include("cross").exactly(4).times
     end
   end
 end

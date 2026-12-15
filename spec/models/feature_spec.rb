@@ -34,7 +34,7 @@ describe Feature do
   describe "#all" do
     let(:expected_features) do
       [
-        have_attributes(name: "test", description: "This is a test feature flag", environments: %w[development test servertest staging production]),
+        have_attributes(name: "test", description: "This is a test feature flag", environments: %w[development test staging production]),
         have_attributes(name: "another_test", description: "This is another test feature flag", environments: [])
       ]
     end
@@ -46,7 +46,7 @@ describe Feature do
 
   describe "#all_environments" do
     it "returns all configured environments" do
-      expect(subject.all_environments).to match_array %w[development test servertest staging production]
+      expect(subject.all_environments).to match_array %w[development test staging production]
     end
   end
 

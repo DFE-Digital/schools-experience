@@ -11,14 +11,14 @@
       "name": "capped_bookings",
       "description": "Allows schools to provide a maximum number of bookings per date",
       "enabled_for": {
-        "environments": ["development", "test", "servertest"]
+        "environments": ["development", "test"]
       }
     },
     {
       "name": "reminders",
       "description": "Sends reminder emails and text messages",
       "enabled_for": {
-        "environments": ["test", "servertest", "staging", "production"]
+        "environments": ["test", "staging", "production"]
       }
     },
     {

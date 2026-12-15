@@ -7,7 +7,7 @@ RSpec.describe Cron::SyncSchoolsJob do
   let(:sidekiq_schedules) do
     YAML.safe_load_file(Rails.root.join('config/schedule.yml'), aliases: true)
   end
-  let(:sidekiq_environments) { %w[development review servertest staging production] }
+  let(:sidekiq_environments) { %w[development review staging production] }
 
   it 'schedules the school sync job only once in Solid Queue' do
     expect(sidekiq_schedules.values.map { |schedule| schedule['class'] })
