@@ -157,11 +157,21 @@ module Candidates::SchoolHelper
   end
 
   def start_request_link(school, opts = {})
+    return registration_step_path(school, registration_root_step(school), **opts) if Feature.enabled?(:registration_wizard)
+
     if school.availability_preference_fixed?
       new_candidates_school_registrations_subject_and_date_information_path(school, opts)
     else
       new_candidates_school_registrations_personal_information_path(school, opts)
     end
+  end
+
+  def registration_root_step(school)
+    Candidates::Registration::Wizard.new(registration: Candidates::Registration.new(school: school)).root_step
+  end
+
+  def registration_step_path(school, step, **options)
+    candidates_school_registration_step_path(school, step.to_s.tr("_", "-"), **options)
   end
 
   def split_to_list(content)

@@ -10,7 +10,7 @@ module Rack
 
     FAIL2BAN_REGEX = Regexp.union(FAIL2BAN_LIST).freeze
 
-    VERIFICATION_CODE_PATH = %r{\A/candidates/(signin(?:\.[^/]+)?|verify/[^/]+)/?\z}
+    VERIFICATION_CODE_PATH = %r{\A/candidates/(signin(?:\.[^/]+)?|verify/[^/]+|schools/[^/]+/registration/sign-in)/?\z}
     VERIFICATION_LINK_PATH = %r{\A/candidates/verify/[^/]+/[^/]+/[^/]+/?\z}
 
     def self.verification_code_attempt?(req)
@@ -26,7 +26,7 @@ module Rack
 
       # Throttle candidate registration submissions by IP (5rpm)
       throttle("registrations/confirmation_email req/ip", limit: 3, period: 1.minute) do |req|
-        req.ip if req.post? && req.path.match?(/registrations\/confirmation_email/)
+        req.ip if req.post? && req.path.match?(/registrations?\/confirmation(_email)?(\/resend)?\z/)
       end
       # Share limits across all routes that exchange a six-digit code.
       throttle("candidates/verification_code req/ip", limit: 10, period: 1.minute) do |req|

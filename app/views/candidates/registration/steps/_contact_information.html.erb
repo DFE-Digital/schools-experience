@@ -1,0 +1,45 @@
+<%- if candidate_signed_in? -%>
+<% self.page_title = 'Confirm your contact details' %>
+<%- else -%>
+<% self.page_title = 'Enter your contact details' %>
+<%- end -%>
+<% content_for :back_link do govuk_back_link; end %>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        <%= form_for contact_information, url: registration_step_path(@school, :contact_information, change: params[:change]), method: :patch do |f| %>
+          <%= f.govuk_error_summary %>
+
+          <h1 class="govuk-heading-l">
+            <%- if candidate_signed_in? -%>
+            <%= 'Confirm your contact details' %>
+            <%- else -%>
+            <%= 'Enter your contact details' %>
+            <%- end -%>
+          </h1>
+
+          <p>
+            Schools will use these details to contact you about school experience once you've sent them a request.
+          </p>
+
+          <p>
+            If a school accepts your request, the school experience service will send you text message alerts about your booking.
+          </p>
+
+          <%= f.govuk_phone_field :phone, autocomplete: 'on' %>
+
+          <h2 class="govuk-heading-m">Address</h2>
+          <%= f.govuk_text_field :building, autocomplete: 'address-line1' %>
+          <%= f.govuk_text_field :street, autocomplete: 'address-line2' %>
+          <%= f.govuk_text_field :town_or_city, autocomplete: 'address-level2', class: 'govuk-!-width-two-thirds' %>
+          <%= f.govuk_text_field :county, autocomplete: 'address-level1', class: 'govuk-!-width-two-thirds' %>
+          <%= f.govuk_text_field :postcode, autocomplete: 'postal-code', class: 'govuk-input govuk-input--width-10' %>
+
+          <%= f.govuk_submit 'Continue' %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

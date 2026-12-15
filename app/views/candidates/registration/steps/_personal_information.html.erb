@@ -1,0 +1,53 @@
+<% self.page_title = 'Enter your personal details' %>
+<% content_for :back_link do govuk_back_link; end %>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-full">
+    <div class="govuk-grid-row">
+      <div class="govuk-grid-column-two-thirds">
+        <%= form_for personal_information,
+              url: registration_step_path(@school, :personal_information, change: params[:change]), method: :patch,
+              data: { controller: "prevent-double-click", action: "submit->prevent-double-click#disableSubmitButton" } do |f| %>
+
+          <%= f.govuk_error_summary %>
+
+          <h1 class="govuk-heading-l">
+            Check if we already have your details
+          </h1>
+
+          <p>
+            Provide the following information so we can check if we already have
+            your details.
+          </p>
+
+          <p>
+          If we do not have your details, we'll register them with the DfE's Get Into Teaching service.
+          Get Into Teaching offers help and advice about becoming a teacher.
+          </p>
+
+          <%= f.govuk_text_field :first_name, autocomplete: 'given-name',
+                readonly: personal_information.read_only?,
+                disabled: personal_information.read_only? %>
+
+          <%= f.govuk_text_field :last_name, autocomplete: 'family-name',
+                readonly: personal_information.read_only?,
+                disabled: personal_information.read_only? %>
+
+          <%= f.govuk_email_field :email, autocomplete: 'on',
+                readonly: personal_information.read_only?,
+                disabled: personal_information.read_only? %>
+
+          <p>
+            Your details are protected under the terms of our <%= link_to 'privacy notice (opens in a new tab)', 'https://schoolexperience.education.gov.uk/privacy_policy', target: "_blank" %>.
+          </p>
+          <p>
+            Our privacy notice explains how we use your personal data.
+            It's important you read this before requesting school experience.
+          </p>
+
+          <%= f.govuk_submit 'Continue', data: { prevent_double_click_target: "submitButton" } %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

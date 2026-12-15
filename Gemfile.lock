@@ -34,6 +34,16 @@ GIT
       tzinfo
 
 GIT
+  remote: https://github.com/DFE-Digital/dfe-wizard.git
+  revision: 58533f9ba6cd4ed6c70e86ebe32e87af1cc6411f
+  tag: v1.0.0
+  specs:
+    dfe-wizard (1.0.0)
+      activemodel (>= 7.1, < 9)
+      activesupport (>= 7.1, < 9)
+      ruby-graphviz (~> 1.2)
+
+GIT
   remote: https://github.com/DFE-Digital/get-into-teaching-api-ruby-client.git
   revision: 139eb43e9b6f148bdcab7c0705217da4d805cd32
   specs:
@@ -683,6 +693,8 @@ GEM
       lint_roller (~> 1.1)
       regexp_parser (>= 2.0)
       rubocop (~> 1.86, >= 1.86.2)
+    ruby-graphviz (1.2.5)
+      rexml
     ruby-next-core (1.2.1)
     ruby-progressbar (1.13.0)
     rubyzip (3.7.0)
@@ -866,6 +878,7 @@ DEPENDENCIES
   dfe-analytics!
   dfe-autocomplete!
   dfe-reference-data!
+  dfe-wizard!
   dotenv-rails (>= 2.7.6)
   drb
   factory_bot_rails (>= 6.2.0)
@@ -1009,6 +1022,7 @@ CHECKSUMS
   dfe-analytics (1.16.4)
   dfe-autocomplete (1.0.0)
   dfe-reference-data (3.10.2)
+  dfe-wizard (1.0.0)
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
   dotenv (3.2.0) sha256=e375b83121ea7ca4ce20f214740076129ab8514cd81378161f11c03853fe619d
   dotenv-rails (3.2.0) sha256=657e25554ba622ffc95d8c4f1670286510f47f2edda9f68293c3f661b303beab
@@ -1191,6 +1205,7 @@ CHECKSUMS
   rubocop-rails-omakase (1.1.0) sha256=2af73ac8ee5852de2919abbd2618af9c15c19b512c4cfc1f9a5d3b6ef009109d
   rubocop-rake (0.7.1) sha256=3797f2b6810c3e9df7376c26d5f44f3475eda59eb1adc38e6f62ecf027cbae4d
   rubocop-rspec (3.10.2) sha256=0b3e2ecc592cd10ecbf0095bb58d1e357905276e069643523cc19eb7495f65e2
+  ruby-graphviz (1.2.5) sha256=1c2bb44e3f6da9e2b829f5e7fd8d75a521485fb6b4d1fc66ff0f93f906121504
   ruby-next-core (1.2.1) sha256=ddba3e986e127143299a26bde8bdbeedd4bc738a1a765e499f9634f361551f79
   ruby-progressbar (1.13.0) sha256=80fc9c47a9b640d6834e0dc7b3c94c9df37f08cb072b7761e4a71e22cff29b33
   rubyzip (3.7.0) sha256=65c19294da75297a939006f3516deacc33185fbd721ff1954f7a231db6d3e121

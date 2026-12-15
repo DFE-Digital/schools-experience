@@ -5,12 +5,14 @@ class Feature
   attr_reader :name, :description, :environments
 
   class << self
+    REVIEW_ENVIRONMENT = "review"
+
     def enabled?(feature_name)
       feature = all.find { |f| f.name == feature_name.to_s }
 
       raise Feature::FeatureNotInConfigError if feature.nil?
 
-      feature.enabled_for?(Rails.env)
+      feature.enabled_for?(ENV.fetch("ENVIRONMENT_NAME", Rails.env))
     end
 
     def all
@@ -20,7 +22,7 @@ class Feature
     end
 
     def all_environments
-      Dir.glob("./config/environments/*.rb").map { |filename| File.basename(filename, ".rb") }
+      Dir.glob("./config/environments/*.rb").map { |filename| File.basename(filename, ".rb") } + [REVIEW_ENVIRONMENT]
     end
 
   private

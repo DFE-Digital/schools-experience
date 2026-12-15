@@ -22,4 +22,8 @@ Rails.application.config.filter_parameters += %i[
   county
   postcode
   phone
+  degree_subject
+  degree_stage_explaination
+  objectives
+  availability
 ]

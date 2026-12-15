@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_09_104335) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "address_standardizer"
   enable_extension "pg_catalog.plpgsql"
@@ -279,6 +279,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_104335) do
     t.boolean "secondary_subject", default: true, null: false
     t.index %w[hidden], name: "index_bookings_subjects_on_hidden"
     t.index %w[name], name: "index_bookings_subjects_on_name", unique: true
+  end
+
+  create_table "candidate_registrations", force: :cascade do |t|
+    t.string "token", null: false
+    t.bigint "bookings_school_id", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "email_confirmed_at"
+    t.datetime "completed_at"
+    t.string "gitis_contact_id"
+    t.bigint "placement_request_id"
+    t.text "first_name"
+    t.text "last_name"
+    t.text "email"
+    t.boolean "read_only", default: false, null: false
+    t.text "building"
+    t.text "street"
+    t.text "town_or_city"
+    t.text "county"
+    t.text "postcode"
+    t.text "phone"
+    t.text "degree_stage"
+    t.text "degree_stage_explaination"
+    t.text "degree_subject"
+    t.text "teaching_stage"
+    t.text "subject_first_choice"
+    t.text "subject_second_choice"
+    t.text "objectives"
+    t.text "availability"
+    t.boolean "has_dbs_check"
+    t.bigint "bookings_placement_date_id"
+    t.bigint "bookings_subject_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index %w[bookings_placement_date_id], name: "index_candidate_registrations_on_bookings_placement_date_id"
+    t.index %w[bookings_school_id], name: "index_candidate_registrations_on_bookings_school_id"
+    t.index %w[bookings_subject_id], name: "index_candidate_registrations_on_bookings_subject_id"
+    t.index %w[expires_at], name: "index_candidate_registrations_on_expires_at"
+    t.index %w[placement_request_id], name: "index_candidate_registrations_on_placement_request_id"
+    t.index %w[token], name: "index_candidate_registrations_on_token", unique: true
   end
 
   create_table "candidates_booking_feedbacks", force: :cascade do |t|
@@ -645,6 +684,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_09_104335) do
   add_foreign_key "bookings_schools_phases", "bookings_schools"
   add_foreign_key "bookings_schools_subjects", "bookings_schools"
   add_foreign_key "bookings_schools_subjects", "bookings_subjects"
+  add_foreign_key "candidate_registrations", "bookings_placement_dates"
+  add_foreign_key "candidate_registrations", "bookings_placement_requests", column: "placement_request_id"
+  add_foreign_key "candidate_registrations", "bookings_schools"
+  add_foreign_key "candidate_registrations", "bookings_subjects"
   add_foreign_key "candidates_booking_feedbacks", "bookings_bookings"
   add_foreign_key "candidates_session_tokens", "bookings_candidates", column: "candidate_id"
   add_foreign_key "events", "bookings_candidates"
