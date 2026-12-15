@@ -34,9 +34,6 @@ development:
 test:
   <<: *non_production
 
-servertest:
-  <<: *non_production
-
 review:
   <<: *non_production
 

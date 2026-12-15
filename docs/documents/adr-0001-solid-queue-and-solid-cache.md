@@ -90,7 +90,7 @@ AQTS followed the same path: ADR #3313, cache #3312, queue coexistence #3316/#33
 
 The Get Into Teaching app moved its sessions to Solid Cache ([get-into-teaching-app#5301](https://github.com/DFE-Digital/get-into-teaching-app/pull/5301)). That is simpler than the custom tables decision 2 described, so we follow it instead.
 
-1. **Sessions** use Rails' built-in `:cache_store` session store, backed by a dedicated Solid Cache instance (`session` namespace) in the primary database. The cookie name, `same_site` setting and lifetimes (three hours in production, staging and servertest; one hour in development and test) are unchanged.
+1. **Sessions** use Rails' built-in `:cache_store` session store, backed by a dedicated Solid Cache instance (`session` namespace) in the primary database. The cookie name, `same_site` setting and lifetimes (three hours in production and staging; one hour in development and test) are unchanged.
 2. **Unfinished registrations** stay behind `RegistrationStore` (same interface, UUID keys, JSON values, one-day expiry, deletion on completion), now in a second Solid Cache instance (`registrations` namespace).
 3. There are no `browser_sessions` or `candidate_registrations` tables, no custom serializer, no phased cutover and no login/registration state tables. The two instances share the one `solid_cache_entries` table. Rails.cache, the external API cache and Rack::Attack initially stayed on Redis; see amendment 2 for their move to Solid Cache. Sidekiq and its Redis connection remain on Redis.
 
@@ -112,7 +112,7 @@ The Get Into Teaching app moved its sessions to Solid Cache ([get-into-teaching-
 ## Amendment 2: remaining cache stores use Solid Cache
 
 - **Status:** Accepted for implementation; capacity confirmation remains a deployment prerequisite.
-- **Scope:** `Rails.cache`, the Get Into Teaching API client's HTTP cache and Rack::Attack counters/bans in production, staging and servertest. Sidekiq, its Redis connection pool and `Cron::HeartBeatJob` remain on Redis and are out of scope.
+- **Scope:** `Rails.cache`, the Get Into Teaching API client's HTTP cache and Rack::Attack counters/bans in production and staging. Sidekiq, its Redis connection pool and `Cron::HeartBeatJob` remain on Redis and are out of scope.
 
 1. `Rails.cache` and the API client's HTTP cache use separate namespaces in the existing `solid_cache_entries` table. Rack::Attack uses `Rails.cache`. No cache data is migrated.
 2. Keep the table's existing two-day `max_age` and unset `max_size`/`max_entries`; all namespaces share that physical eviction policy. `max_age` is an age threshold for cleanup, not a hard size cap: Solid Cache 1.0.10 schedules cleanup from writes, with defaults `expiry_method: :thread`, `expiry_batch_size: 100`, and an expected two cleanup batches per 100 writes. Old rows can remain longer than two days when a cleanup pass is delayed or no writes occur. API response TTLs and Rack::Attack windows/bans are enforced when entries are read; physical row cleanup is separate. As already accepted in amendment 1, an active session or registration rewritten for longer than two days can also be evicted.

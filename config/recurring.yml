@@ -28,12 +28,6 @@ review:
 
   clear_solid_queue_finished_jobs: *clear_solid_queue_finished_jobs
 
-servertest:
-  sync_schools:
-    class: Cron::SyncSchoolsJob
-    queue: low_priority
-    schedule: "30 7 * * * UTC"
-
   clear_solid_queue_finished_jobs: *clear_solid_queue_finished_jobs
 
 production:

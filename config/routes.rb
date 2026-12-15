@@ -57,7 +57,7 @@ Rails.application.routes.draw do
 
   get '/auth/callback', to: 'schools/sessions#create'
 
-  if Rails.env.servertest? || Rails.env.test?
+  if Rails.env.test?
     get '/auth/insecure_callback', to: 'schools/insecure_sessions#create', as: :insecure_auth_callback
   end
 

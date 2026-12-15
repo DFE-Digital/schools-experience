@@ -31,7 +31,7 @@ Deploy the code. No flags or phases. Check sign-in for candidates and schools, a
 
 ## Rails and API cache cutover
 
-In production, staging and servertest, `Rails.cache` and the API client's HTTP cache move from Redis to the shared `solid_cache_entries` table. Rack::Attack uses `Rails.cache`; Sidekiq and its Redis pool remain on Redis. Development and test store settings are unchanged.
+In production and staging, `Rails.cache` and the API client's HTTP cache move from Redis to the shared `solid_cache_entries` table. Rack::Attack uses `Rails.cache`; Sidekiq and its Redis pool remain on Redis. Development and test store settings are unchanged.
 
 - Redis cache contents are abandoned, not migrated. `Rails.cache` starts cold, and Rack::Attack counters and active bans reset once. The API HTTP cache also starts cold; monitor Get Into Teaching API request volume and response times while it warms up.
 - Transient Solid Cache errors from `Rails.cache` and the API cache are reported to Sentry and return fallback values, so optional cache failures do not break requests. The dedicated session and registration stores retain their strict error behavior.

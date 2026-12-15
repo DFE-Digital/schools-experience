@@ -23,7 +23,7 @@
     <%= yield :head %>
   </head>
 
-  <body class="govuk-template__body <%= 'testing' if Rails.env.test? || Rails.env.servertest? %>">
+  <body class="govuk-template__body <%= 'testing' if Rails.env.test? %>">
     <%= render(partial: "gtm_fallback") if gtm_enabled? %>
 
     <%= javascript_tag nonce: true do -%>

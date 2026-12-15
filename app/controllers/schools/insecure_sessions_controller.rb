@@ -4,7 +4,7 @@
 # **It should only be used by Cucumber**
 class Schools::InsecureSessionsController < ApplicationController
   def create
-    raise unless Rails.env.servertest? || Rails.env.test?
+    raise unless Rails.env.test?
 
     session[:id_token]     = 'abc123'
 
