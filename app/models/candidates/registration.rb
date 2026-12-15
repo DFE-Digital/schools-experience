@@ -6,14 +6,6 @@ module Candidates
 
     self.table_name = 'candidate_registrations'
 
-    PERSONAL_DATA = %i[
-      first_name last_name email building street town_or_city county postcode phone
-      degree_stage degree_stage_explaination degree_subject teaching_stage
-      subject_first_choice subject_second_choice objectives availability
-    ].freeze
-
-    encrypts(*PERSONAL_DATA)
-
     has_secure_token :token
     generates_token_for :email_confirmation, expires_in: Expirable::LIFETIME do
       email

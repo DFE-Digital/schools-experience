@@ -50,7 +50,7 @@ Registration state currently lives in a Solid Cache store (`config/initializers/
 
 **Quality**
 - R13. Existing Cucumber and feature specs act as the shared journey definition, and a parity check shows the two flows produce the same placement request and Gitis payload for the same inputs.
-- R14. Personal data in the new table is encrypted at rest, excluded from analytics, and kept out of logs.
+- R14. Personal data in the new table is excluded from analytics, and kept out of logs.
 
 ### Key Decisions
 
@@ -76,16 +76,16 @@ Registration state currently lives in a Solid Cache store (`config/initializers/
 
 - **Gem:** `dfe-wizard` v1.0.0 (`gem 'dfe-wizard', require: 'dfe/wizard', github: 'DFE-Digital/dfe-wizard', tag: 'v1.0.0'`), Rails 7.1-8.x, Ruby 3.2.4+. Provides step form objects (`DfE::Wizard::Step`), a state store, a branching graph (`StepsProcessor::Graph`), route strategies, `Repository::Model` (assigns the wizard's attributes to an Active Record record and saves), matchers and diagram generators. `Repository::WizardState` stores JSONB keyed by `[key, user_id]`.
 - **Existing flow:** step list and journey rules in `app/services/candidates/registrations/registration_state.rb`; storage in `registration_store.rb`; Gitis pre-fill in `gitis_registration_session.rb` and `app/models/bookings/registration_contact_mapper.rb`; completion in `app/controllers/candidates/registrations/placement_requests_controller.rb`, `app/models/bookings/candidate.rb`, `app/models/bookings/placement_request.rb` and `app/jobs/candidates/registrations/placement_request_job.rb`; sign-in in `sign_ins_controller.rb`; entry links in `app/helpers/candidates/school_helper.rb` (the only place outside the flow that links in).
-- **Platform:** Rails 8.1, PostgreSQL, Solid Queue recurring jobs in `config/recurring.yml` (already used for `Cron::SyncSchoolsJob`), per-environment flags in `feature-flags.json` read through `Feature.enabled?`, GOV.UK form builder views, `config/analytics.yml` and `config/analytics_hidden_pii.yml` listing analytics columns and PII columns per table, no existing `encrypts` usage.
+- **Platform:** Rails 8.1, PostgreSQL, Solid Queue recurring jobs in `config/recurring.yml` (already used for `Cron::SyncSchoolsJob`), per-environment flags in `feature-flags.json` read through `Feature.enabled?`, GOV.UK form builder views, `config/analytics.yml` and `config/analytics_hidden_pii.yml` listing analytics columns and PII columns per table, 
 - **ADR conflict:** `docs/documents/adr-0001-solid-queue-and-solid-cache.md` Amendment 1 deliberately keeps unfinished registrations in Solid Cache and says there are no registration tables. This plan reverses that decision, so U1 adds a new amendment and updates `docs/documents/session-storage-cutover.md`.
 - **No local pattern for the gem** (fewer than 3 examples), so the gem's README and `spec/rails-dummy` wizards are the pattern source. No institutional learnings exist (`docs/solutions/` is absent).
 
 ### Key Technical Decisions
 
 - KTD1. **Parallel namespace, shared lower layers.** The new flow lives in its own namespace and URLs (`/candidates/schools/:school_id/registration/...`); it shares only `Bookings::*` models, Gitis clients and mailers with the old flow. Nothing in the new flow requires the old code, so U11 is a pure deletion. (session-settled: user-directed — chosen over refactoring the old flow in place: the user wants a ground-up build to compare against)
-- KTD2. **A purpose-built `candidate_registrations` table with real columns**, one column per step attribute, plus `token`, `school_id`, `expires_at`, `email_confirmed_at`, `gitis_contact_id`, `completed_at` and `placement_request_id`. The gem's `Repository::Model` reads and writes it. This is chosen over `Repository::WizardState` (untyped JSONB keyed by `user_id`, which candidates lack) because explicit columns give database constraints, simple queries, and an auditable PII list for analytics and encryption.
+- KTD2. **A purpose-built `candidate_registrations` table with real columns**, one column per step attribute, plus `token`, `school_id`, `expires_at`, `email_confirmed_at`, `gitis_contact_id`, `completed_at` and `placement_request_id`. The gem's `Repository::Model` reads and writes it. This is chosen over `Repository::WizardState` (untyped JSONB keyed by `user_id`, which candidates lack) because explicit columns give database constraints, simple queries, and an auditable PII list for analytics.
 - KTD3. **The domain lives in one Active Record model, `Candidates::Registration`**, with small concerns (`Expirable`, `Completable`, `GitisPrefill`). Controllers stay thin. The wizard is a skinny coordinator that holds the flow graph; step objects own validation only. Business rules such as "is DBS met" and "is this a fixed school" are methods on the model, read by the graph's predicates.
-- KTD4. **Encrypt PII columns with Active Record encryption** (`encrypts`) on every personal-data column: names, email, phone, address, education, teaching preference, background-check answers and free text (objectives, availability). List the PII columns in `config/analytics_hidden_pii.yml` (and the table's other columns in `config/analytics.yml`) so analytics picks them up and stores them appropriately; no spec asserts the encryption or listing. Encryption keys are derived from `secret_key_base`, so no extra configuration is needed.
+- KTD4. **PII columns are not encrypted at the application level (overkill for this service).** Personal data: names, email, phone, address, education, teaching preference, background-check answers and free text (objectives, availability). List the PII columns in `config/analytics_hidden_pii.yml` (and the table's other columns in `config/analytics.yml`) so analytics picks them up and stores them appropriately; no spec asserts the listing.
 - KTD5. **One registration per school per session via the session, not the URL.** An encrypted cookie with a 24-hour expiry (matching the draft lifetime, so it outlives the 3-hour session) stores `{ urn => token }`; a `CurrentRegistration` concern finds the record by token and school and starts a new one if absent. The gem's `state_key` URL parameter is not used, which keeps URLs clean and unguessable tokens out of them.
 - KTD6. **Flow graph as the single source of order.** Step order and the skip rules (fixed vs flexible school, sign-in offered, DBS unmet) live only in `Candidates::Registration::Wizard#steps_processor`. R2 is enforced with the gem's `valid_path_to?`, replacing the "first incomplete step" computation.
 - KTD7. **Email confirmation uses `generates_token_for :email_confirmation`** with a 24-hour expiry bound to the registration, replacing the `confirm/:uuid` magic link. The new link is `/candidates/schools/:school_id/registration/confirmation/:token`.
@@ -160,7 +160,6 @@ db/migrate/*_create_candidate_registrations.rb
 | PII in a new table | KTD4, analytics PII listing, expiry job, delete on completion (U9) |
 | Double submit creates duplicate placement requests | KTD8 with a concurrency test (U8) |
 | Gitis API failures mid-completion | Placement request committed first; Gitis write and notification retried via job as today (U8) |
-| Encryption keys not available | Stop condition; Infrastructure confirms in U2 |
 
 ### Open Questions
 
@@ -207,8 +206,7 @@ db/migrate/*_create_candidate_registrations.rb
 - **Files:** `db/migrate/*_create_candidate_registrations.rb`, `db/schema.rb`, `app/models/candidates/registration.rb`, `app/models/candidates/registration/expirable.rb`, `spec/models/candidates/registration_spec.rb`, `spec/factories/candidate_registrations.rb`.
 - **Approach:**
   - Columns per step attribute, `token`, `bookings_school_id` foreign key, `expires_at`, `email_confirmed_at`, `gitis_contact_id`, `completed_at`, `placement_request_id`; unique index on `token`, index on `expires_at`.
-  - `belongs_to :school` (`Bookings::School`); `encrypts` on PII columns (KTD4); `Expirable` gives `expired?`, `touch_expiry` and `expired` scope.
-  - (Encryption keys are derived from secret_key_base; nothing to provision.)
+  - `belongs_to :school` (`Bookings::School`); `Expirable` gives `expired?`, `touch_expiry` and `expired` scope.
 - **Patterns to follow:** existing models in `app/models/bookings/`; factories in `spec/factories`.
 - **Test scenarios:**
   - A new registration gets a unique token and an `expires_at` 24 hours ahead.
