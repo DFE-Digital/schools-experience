@@ -306,3 +306,35 @@
   - resource_id
   - created_at
   - updated_at
+  :candidate_registrations:
+  - id
+  - token
+  - bookings_school_id
+  - expires_at
+  - email_confirmed_at
+  - completed_at
+  - gitis_contact_id
+  - placement_request_id
+  - first_name
+  - last_name
+  - email
+  - read_only
+  - building
+  - street
+  - town_or_city
+  - county
+  - postcode
+  - phone
+  - degree_stage
+  - degree_stage_explaination
+  - degree_subject
+  - teaching_stage
+  - subject_first_choice
+  - subject_second_choice
+  - objectives
+  - availability
+  - has_dbs_check
+  - bookings_placement_date_id
+  - bookings_subject_id
+  - created_at
+  - updated_at
