@@ -17,6 +17,13 @@ describe Feature do
     context "when feature in config" do
       before { allow(Rails).to receive(:env).and_return("production") }
 
+      it "uses the deployment environment for review apps" do
+        allow(ENV).to receive(:fetch).and_call_original
+        allow(ENV).to receive(:fetch).with("ENVIRONMENT_NAME", "production").and_return("review")
+
+        expect(subject.enabled?(:test)).to be true
+      end
+
       context "when enabled in environment" do
         it "returns true" do
           expect(subject.enabled?(:test)).to be true
@@ -34,7 +41,7 @@ describe Feature do
   describe "#all" do
     let(:expected_features) do
       [
-        have_attributes(name: "test", description: "This is a test feature flag", environments: %w[development test staging production]),
+        have_attributes(name: "test", description: "This is a test feature flag", environments: %w[development test staging production review]),
         have_attributes(name: "another_test", description: "This is another test feature flag", environments: [])
       ]
     end
@@ -46,7 +53,7 @@ describe Feature do
 
   describe "#all_environments" do
     it "returns all configured environments" do
-      expect(subject.all_environments).to match_array %w[development test staging production]
+      expect(subject.all_environments).to match_array %w[development test staging production review]
     end
   end
 

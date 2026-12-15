@@ -4,7 +4,7 @@
       "name": "test",
       "description": "This is a test feature flag",
       "enabled_for": {
-        "environments": ["development", "test", "staging", "production"]
+        "environments": ["development", "test", "staging", "production", "review"]
       }
     },
     {
