@@ -56,6 +56,10 @@ module Candidates
         registration.read_only? && current_step_name == :personal_information ? [] : params
       end
 
+      def first_incomplete_step_path
+        route_strategy.resolve(step_id: flow_path.find { |step_id| !valid?(step_id) } || root_step)
+      end
+
       def complete?
         valid_path.last == :background_check && valid_path.size == flow_path.size
       end

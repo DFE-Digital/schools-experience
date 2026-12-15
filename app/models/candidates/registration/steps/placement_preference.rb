@@ -2,7 +2,7 @@ module Candidates
   class Registration
     module Steps
       class PlacementPreference
-        include DfE::Wizard::Step
+        include Common
 
         attribute :objectives, :string
 

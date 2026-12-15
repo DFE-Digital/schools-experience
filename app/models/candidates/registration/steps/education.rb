@@ -2,7 +2,7 @@ module Candidates
   class Registration
     module Steps
       class Education
-        include DfE::Wizard::Step
+        include Common
 
         OPTIONS = YAML.load_file(Rails.root.join('config/candidate_form_options.yml')).freeze
         NO_DEGREE = "I don't have a degree and am not studying for one".freeze

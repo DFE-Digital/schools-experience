@@ -80,6 +80,12 @@ class Bookings::School < ApplicationRecord
     inverse_of: :school,
     dependent: :destroy
 
+  has_many :candidate_registrations,
+           class_name: 'Candidates::Registration',
+           foreign_key: :bookings_school_id,
+           inverse_of: :school,
+           dependent: :destroy
+
   has_many :bookings_placement_dates,
     class_name: 'Bookings::PlacementDate',
     foreign_key: :bookings_school_id,

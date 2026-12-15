@@ -2,7 +2,7 @@ module Candidates
   class Registration
     module Steps
       class SubjectAndDateInformation
-        include DfE::Wizard::Step
+        include Common
 
         attribute :bookings_placement_date_id, :integer
         attribute :bookings_subject_id, :integer

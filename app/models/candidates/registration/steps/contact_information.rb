@@ -2,7 +2,7 @@ module Candidates
   class Registration
     module Steps
       class ContactInformation
-        include DfE::Wizard::Step
+        include Common
 
         attribute :building, :string
         attribute :street, :string

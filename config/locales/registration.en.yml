@@ -1,0 +1,122 @@
+---
+en:
+  helpers:
+    fieldset:
+      teaching_preference:
+        teaching_stage: Which of the following best describes how you feel about teaching?
+    hint:
+      education:
+        degree_subject: If you have or are studying for a degree, tell us about your degree subject
+        degree_subject_nojs: If you have or are studying for a degree, tell us about your degree subject
+      placement_preference:
+        bookings_placement_date_id: School experience is only available on the following days
+    label:
+      contact_information:
+        building: Address line 1
+        street: Address line 2 (optional)
+        phone: UK telephone number
+        town_or_city: Town or city (optional)
+        county: County (optional)
+      personal_information:
+        first_name: First name
+        last_name: Last name
+        email: Email address
+      teaching_preference:
+        subject_first_choice: First choice
+        subject_second_choice: Second choice
+      education:
+        degree_subject: If you have or are studying for a degree, tell us about your degree subject
+        degree_subject_nojs: What subject are you studying?
+        degree_stage_explaination: Explain what stage you're at with your degree
+      placement_preference:
+        objectives: Enter what you want to get out of your placement
+      availability_preference:
+        availability: Enter your availability
+    legend:
+      education:
+        degree_stage: What stage are you at with your degree?
+        degree_subject: What subject are you studying?
+      teaching_preference:
+        teaching_stage: Which of the following best describes how you feel about teaching?
+      background_check:
+        has_dbs_check: Do you have a DBS certificate?
+  activemodel:
+    errors:
+      models:
+        background_check:
+          attributes:
+            has_dbs_check:
+              inclusion: Select whether you have a DBS certificate
+        contact_information:
+          attributes:
+            building:
+              blank: Enter the first line of your address
+              too_long: Address line 1 must be 250 characters or fewer
+            county:
+              too_long: County must be 50 characters or fewer
+            phone:
+              blank: Enter your telephone number
+              invalid: Enter a valid telephone number
+              too_long: Phone number must be 50 digits or fewer
+            postcode:
+              blank: Enter your postcode
+              invalid: Enter a valid postcode
+              too_long: Postcode must be 20 characters or fewer
+            street:
+              too_long: Address line 2 must be 250 characters or fewer
+            town_or_city:
+              too_long: Town or city must be 80 characters or fewer
+        education:
+          attributes:
+            degree_stage:
+              blank: Select a degree stage
+            degree_stage_explaination:
+              blank: Enter an explanation
+            degree_subject:
+              blank: Select a subject
+              inclusion: Select 'Not applicable' if you don't have a degree or are not studying for one
+              exclusion: Select a subject if you have a degree or are studying for one
+              present: Subject should be blank
+            degree_subject_nojs:
+              blank: Enter a subject
+              present: Subject should be blank
+        teaching_preference:
+          attributes:
+            subject_first_choice:
+              blank: Select a subject
+            teaching_stage:
+              blank: Select a teaching stage
+        personal_information:
+          attributes:
+            email:
+              blank: Enter your email address
+              invalid: Enter a valid email address
+              too_long: Email must be 100 characters or fewer
+            first_name:
+              blank: Enter your first name
+              too_long: First name must be 50 characters or fewer
+            last_name:
+              blank: Enter your last name
+              too_long: Last name must be 50 characters or fewer
+            full_name:
+              blank: Enter your full name
+        placement_preference:
+          attributes:
+            objectives:
+              blank: Enter what you want to get out of your placement
+            bookings_placement_date_id:
+              blank: Choose a placement date
+            date:
+              after: Date must be in the future
+        availability_preference:
+          attributes:
+            availability:
+              blank: Enter your availability
+        subject_and_date_information:
+          attributes:
+            bookings_placement_date_id:
+              blank: Choose a date
+            bookings_subject_id:
+              blank: Choose a subject
+            placement_date_subject:
+              blank: Choose a subject

@@ -172,6 +172,16 @@ Rails.application.routes.draw do
     put 'verify/:school_id', to: 'registrations/sign_ins#update', as: :registration_verify_code
 
     resources :schools, only: %i[index show create] do
+      scope module: :registration do
+        steps = %w[
+          subject_and_date_information personal_information contact_information education
+          teaching_preference placement_preference availability_preference background_check
+        ]
+        get 'registration/:step', to: 'steps#show', as: :registration_step, constraints: { step: Regexp.union(steps) }
+        patch 'registration/:step', to: 'steps#update', constraints: { step: Regexp.union(steps) }
+        get 'registration/preview', to: 'previews#show', as: :registration_preview
+      end
+
       namespace :registrations do
         resource :personal_information, only: %i[new create edit update]
         resource :sign_in, only: %i[show create]

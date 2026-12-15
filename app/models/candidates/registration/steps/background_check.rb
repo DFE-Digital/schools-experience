@@ -2,7 +2,7 @@ module Candidates
   class Registration
     module Steps
       class BackgroundCheck
-        include DfE::Wizard::Step
+        include Common
 
         attribute :has_dbs_check, :boolean
 

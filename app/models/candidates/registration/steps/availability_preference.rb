@@ -2,7 +2,7 @@ module Candidates
   class Registration
     module Steps
       class AvailabilityPreference
-        include DfE::Wizard::Step
+        include Common
 
         attribute :availability, :string
 

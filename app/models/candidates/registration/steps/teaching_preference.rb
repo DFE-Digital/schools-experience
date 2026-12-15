@@ -2,7 +2,7 @@ module Candidates
   class Registration
     module Steps
       class TeachingPreference
-        include DfE::Wizard::Step
+        include Common
 
         OPTIONS = YAML.load_file(Rails.root.join('config/candidate_form_options.yml')).freeze
         NO_SECOND_SUBJECT = "I don't have a second subject".freeze

@@ -2,7 +2,7 @@ module Candidates
   class Registration
     module Steps
       class PersonalInformation
-        include DfE::Wizard::Step
+        include Common
 
         attribute :first_name, :string
         attribute :last_name, :string
