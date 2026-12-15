@@ -65,3 +65,11 @@ If a future operation matches, do not put that API cache on the shared table unt
 ## Eviction of long-lived entries
 
 `max_age` counts from an entry's first write. A session or registration kept alive by rewrites is evicted once it is older than two days, even though its own expiry is later (characterised in `spec/solid_cache/store_spec.rb`). The user decided to keep `max_age` at two days and accept possible loss of still-active sessions or registrations. This is accepted ongoing behaviour, separate from the one-off cutover reset.
+
+## Registration wizard (database-backed registrations)
+
+Unfinished registrations in the new wizard flow live in the `candidate_registrations` table, not Solid Cache (see ADR amendment 4). The flow is chosen by the `registration_wizard` feature flag; the old cache-backed flow is unchanged while the flag is off.
+
+- Cutover: enable the flag per environment. Registrations already in the cache are not migrated and expire after a day.
+- Rollback: disable the flag. Drafts in the table are deleted by the expiry job within a day; candidates mid-way through the new flow must start again in the old one.
+- Data handling: the table holds personal data, encrypted at rest, listed in `config/analytics_hidden_pii.yml`, and must stay out of logs and shared dumps. Infrastructure must confirm backup retention and provision the Active Record encryption keys before production.

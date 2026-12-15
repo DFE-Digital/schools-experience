@@ -76,6 +76,7 @@ gem 'kaminari'
 
 gem "dfe-analytics", github: "DFE-Digital/dfe-analytics", tag: "v1.16.4"
 gem 'dfe-autocomplete', require: 'dfe/autocomplete', github: 'DFE-Digital/dfe-autocomplete', tag: 'v1.0.0'
+gem 'dfe-wizard', require: 'dfe/wizard', github: 'DFE-Digital/dfe-wizard', tag: 'v1.0.0'
 gem 'dfe-reference-data', require: 'dfe/reference_data', github: 'DFE-Digital/dfe-reference-data', tag: 'v3.10.2'
 # dfe-reference-data requires parser/current but doesn't declare it, so it must be
 # available without the development/test groups (previously only pulled in by rubocop)
