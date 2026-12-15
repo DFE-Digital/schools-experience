@@ -893,6 +893,7 @@ DEPENDENCIES
   openid_connect
   ostruct
   parallel_tests
+  parser
   pg (>= 0.18, < 2.0)
   pg_search
   phonelib

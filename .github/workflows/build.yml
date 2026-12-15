@@ -32,6 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       DOCKER_IMAGE: ghcr.io/dfe-digital/schools-experience:${{ steps.sha.outputs.prefix }}-${{ steps.sha.outputs.short }}
+      CI_DOCKER_IMAGE: ghcr.io/dfe-digital/schools-experience:ci-${{ steps.sha.outputs.short }}
 
     steps:
       - name: Check out the repo
@@ -68,6 +69,26 @@ jobs:
              fi
 
              echo "BRANCH_TAG=$GIT_BRANCH" >> $GITHUB_ENV
+
+      # The ci target adds test tooling (chromium, dev/test gems) and is only used by the test jobs.
+      # The production target (built below) is what gets scanned and deployed.
+      - name: Set CI image tag
+        run: |
+            {
+              echo 'TAGS_VAR<<EOF'
+              echo ${{ env.DOCKER_REPOSITORY }}:ci-${{ steps.sha.outputs.short }}
+              echo EOF
+            } >> "$GITHUB_ENV"
+
+      - name: Build and push CI docker image
+        uses: DFE-Digital/github-actions/build-docker-image@master
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          context: ""
+          target: ci
+          max-cache: false
+          main-branch: "master"
+          docker-sha: ${{ steps.sha.outputs.short }}
 
       - name: Set DOCKER_IMAGE environment variable
         id: docker
@@ -112,6 +133,7 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           context: ""
+          target: production
           max-cache: false
           main-branch: "master"
           docker-sha: ${{ steps.sha.outputs.short }}
@@ -151,12 +173,12 @@ jobs:
           sudo chown -R 10001:10001 out tmp
           docker compose -f docker-compose-ci.yml up -d
         env:
-          IMAGE: ${{needs.build.outputs.DOCKER_IMAGE}}
+          IMAGE: ${{needs.build.outputs.CI_DOCKER_IMAGE}}
 
       - name: Lint Ruby
         run: |
           mkdir -p out tmp && sudo chown 10001:10001 out tmp
-          docker run -t --rm -u 10001 -v ${PWD}/out:/app/out -e RAILS_ENV=test ${{needs.build.outputs.DOCKER_IMAGE}}  rubocop
+          docker run -t --rm -u 10001 -v ${PWD}/out:/app/out -e RAILS_ENV=test ${{needs.build.outputs.CI_DOCKER_IMAGE}}  rubocop
 
       - name: Keep Rubocop output
         if: always()
@@ -172,7 +194,7 @@ jobs:
           sudo chown -R 10001:10001 out tmp coverage
           docker compose -f docker-compose-ci.yml run --rm db-tasks rspec
         env:
-          IMAGE: ${{needs.build.outputs.DOCKER_IMAGE}}
+          IMAGE: ${{needs.build.outputs.CI_DOCKER_IMAGE}}
 
       - name: Keep Unit Tests Results
         if: always()
@@ -210,7 +232,7 @@ jobs:
         run: |
           mkdir -p out tmp
           sudo chown 10001:10001 out tmp
-          docker run -t --rm -u 10001 -e RAILS_ENV=test ${{needs.build.outputs.DOCKER_IMAGE}}  brakeman
+          docker run -t --rm -u 10001 -e RAILS_ENV=test ${{needs.build.outputs.CI_DOCKER_IMAGE}}  brakeman
 
   cucumber_tests:
     name: Cucumber Tests
@@ -245,7 +267,7 @@ jobs:
             -e NODE_COUNT \
             db-tasks -p ${PROFILE} cucumber
         env:
-          IMAGE: ${{needs.build.outputs.DOCKER_IMAGE}}
+          IMAGE: ${{needs.build.outputs.CI_DOCKER_IMAGE}}
           PROFILE: continuous_integration
           DATABASE_CLEANER_ALLOW_REMOTE_DATABASE_URL: true
           NODE: ${{ matrix.node }}
@@ -291,7 +313,7 @@ jobs:
             -e NODE_COUNT \
             school-experience -p ${PROFILE} cucumber
         env:
-          IMAGE: ${{needs.build.outputs.DOCKER_IMAGE}}
+          IMAGE: ${{needs.build.outputs.CI_DOCKER_IMAGE}}
           PROFILE: selenium
           RAILS_ENV: test
           DATABASE_CLEANER_ALLOW_REMOTE_DATABASE_URL: true
