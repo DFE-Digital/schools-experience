@@ -175,6 +175,8 @@ jobs:
           mkdir -p out tmp
           sudo chown -R 10001:10001 out tmp
           docker compose -f docker-compose-ci.yml up -d postgres
+          # Load the schema before RSpec boots so DfE Analytics can set up its entity callbacks.
+          docker compose -f docker-compose-ci.yml run --rm db-tasks database
         env:
           IMAGE: ${{needs.build.outputs.CI_DOCKER_IMAGE}}
 
