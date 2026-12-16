@@ -60,7 +60,7 @@ RUN BUNDLER_VERSION="$(awk '/^BUNDLED WITH$/ { getline; gsub(/^[[:space:]]+|[[:s
     rm -rf /root/.bundle/cache /usr/local/bundle/cache
 
 COPY . .
-RUN bundle exec rake assets:precompile SECRET_KEY_BASE=stubbed SKIP_REDIS=true \
+RUN bundle exec rake assets:precompile SECRET_KEY_BASE=stubbed \
     && rm -rf node_modules .yarn /root/.yarn /root/.cache tmp/* log/*
 
 # CI image: everything production has, plus test tooling and the full bundle.

@@ -1,6 +1,6 @@
 # Solid Queue cutover runbook
 
-All Active Jobs, all scheduled jobs and the DfE Analytics queue run on Solid Queue in the primary database. PR 4a removes the old Sidekiq worker and the application's Redis dependency. Redis infrastructure remains until PR 4b, after about a week of soak and Infrastructure review.
+All Active Jobs, all scheduled jobs and the DfE Analytics queue run on Solid Queue in the primary database. PR 4a removes the old Sidekiq worker and the application's Redis dependency. Redis infrastructure was removed by PR 4b on 2026-12-16, after about a week of soak and Infrastructure review.
 
 ## PR 4a merge gates
 
@@ -91,8 +91,8 @@ Database connections, CPU, memory and IOPS; Solid Queue table sizes and write vo
 
 ## Rollback
 
-For PR 4a rollback, revert PR 4a and redeploy the PR 3 code and worker Terraform module while Redis still exists. This restores the removed dependencies and drain tooling, but keeps Solid Queue as the adapter and scheduler. It cannot restore jobs already drained or discarded from Sidekiq.
+For PR 4a rollback, revert PR 4a and redeploy the PR 3 code and worker Terraform module. Redis was removed by PR 4b, so this also requires recreating Redis by reverting PR 4b first. This restores the removed dependencies and drain tooling, but keeps Solid Queue as the adapter and scheduler. It cannot restore jobs already drained or discarded from Sidekiq.
 
 Keep the Solid Queue and Solid Cache tables. Do not switch adapters or restore old cron entries as part of a PR 4a rollback. Returning to the pre-PR 3 adapter requires a separate coordinated rollback that stops the Solid Queue scheduler before restoring the old schedules and handles already-persisted Solid Queue work explicitly.
 
-PR 4b removes Redis infrastructure, its variables and the `REDIS_URL` secret only after about a week of soak and Infrastructure review; after that, this rollback requires recreating Redis.
+PR 4b removes the Redis Terraform module and the `REDIS_URL` secret (2026-12-16), after about a week of soak and Infrastructure review. Reverting PR 4b and applying recreates an empty Redis; its previous contents are lost.
