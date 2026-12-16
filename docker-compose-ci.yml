@@ -29,7 +29,7 @@ services:
      healthcheck:
        disable: true
      environment:
-       - RAILS_ENV=servertest
+       - RAILS_ENV=test
        - DATABASE_URL=postgis://postgres:secret@postgres:5432/school_experience
        - DATABASE_CONNECTION_POOL_SIZE=6
        - SECRET_KEY_BASE=stubbed

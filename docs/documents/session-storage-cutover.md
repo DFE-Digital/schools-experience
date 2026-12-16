@@ -8,7 +8,7 @@ layout: page
 
 Historical cutover notes for [ADR 0001, amendments 1 and 2](adr-0001-solid-queue-and-solid-cache.md#amendment-1-sessions-and-registrations-use-solid-cache-not-custom-tables). Nothing here is approval to deploy.
 
-PR 4a removes Sidekiq and Redis application wiring after the [four merge gates](solid-queue-cutover-runbook.md#pr-4a-merge-gates) are evidenced. Production, staging and servertest continue to use Solid Cache. Development and test now use an in-memory Rails cache and cache-backed sessions; dedicated registration storage still uses Solid Cache. Redis infrastructure and its secret remain until PR 4b.
+PR 4a removes Sidekiq and Redis application wiring after the [four merge gates](solid-queue-cutover-runbook.md#pr-4a-merge-gates) are evidenced. Production and staging continue to use Solid Cache. Development and test now use an in-memory Rails cache and cache-backed sessions; dedicated registration storage still uses Solid Cache. Redis infrastructure and its secret remain until PR 4b.
 
 ## What changes
 
@@ -33,7 +33,7 @@ Deploy the code. No flags or phases. Check sign-in for candidates and schools, a
 
 ## Rails and API cache cutover
 
-In the original cache cutover, production, staging and servertest moved `Rails.cache` and the API client's HTTP cache from Redis to the shared `solid_cache_entries` table. Rack::Attack uses `Rails.cache`. Sidekiq and its Redis pool remained until PR 4a.
+In the original cache cutover, production and staging moved `Rails.cache` and the API client's HTTP cache from Redis to the shared `solid_cache_entries` table. Rack::Attack uses `Rails.cache`. Sidekiq and its Redis pool remained until PR 4a.
 
 - Redis cache contents are abandoned, not migrated. `Rails.cache` starts cold, and Rack::Attack counters and active bans reset once. The API HTTP cache also starts cold; monitor Get Into Teaching API request volume and response times while it warms up.
 - Transient Solid Cache errors from `Rails.cache` and the API cache are reported to Sentry and return fallback values, so optional cache failures do not break requests. The dedicated session and registration stores retain their strict error behavior.
