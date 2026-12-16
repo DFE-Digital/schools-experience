@@ -6,7 +6,9 @@ layout: page
 
 # Session and registration storage cutover
 
-Applies to [ADR 0001, amendments 1 and 2](adr-0001-solid-queue-and-solid-cache.md#amendment-1-sessions-and-registrations-use-solid-cache-not-custom-tables). Nothing here is approval to deploy; capacity confirmation from Technical Infrastructure is still outstanding.
+Historical cutover notes for [ADR 0001, amendments 1 and 2](adr-0001-solid-queue-and-solid-cache.md#amendment-1-sessions-and-registrations-use-solid-cache-not-custom-tables). Nothing here is approval to deploy.
+
+PR 4a removes Sidekiq and Redis application wiring after the [four merge gates](solid-queue-cutover-runbook.md#pr-4a-merge-gates) are evidenced. Production and staging continue to use Solid Cache. Development and test now use an in-memory Rails cache and cache-backed sessions; dedicated registration storage still uses Solid Cache. Redis infrastructure and its secret remain until PR 4b.
 
 ## What changes
 
@@ -31,7 +33,7 @@ Deploy the code. No flags or phases. Check sign-in for candidates and schools, a
 
 ## Rails and API cache cutover
 
-In production and staging, `Rails.cache` and the API client's HTTP cache move from Redis to the shared `solid_cache_entries` table. Rack::Attack uses `Rails.cache`; Sidekiq and its Redis pool remain on Redis. Development and test store settings are unchanged.
+In the original cache cutover, production and staging moved `Rails.cache` and the API client's HTTP cache from Redis to the shared `solid_cache_entries` table. Rack::Attack uses `Rails.cache`. Sidekiq and its Redis pool remained until PR 4a.
 
 - Redis cache contents are abandoned, not migrated. `Rails.cache` starts cold, and Rack::Attack counters and active bans reset once. The API HTTP cache also starts cold; monitor Get Into Teaching API request volume and response times while it warms up.
 - Transient Solid Cache errors from `Rails.cache` and the API cache are reported to Sentry and return fallback values, so optional cache failures do not break requests. The dedicated session and registration stores retain their strict error behavior.
@@ -46,9 +48,11 @@ In production and staging, `Rails.cache` and the API client's HTTP cache move fr
 
 Do not call `clear` or `delete_matched` on any store using `solid_cache_entries`. Namespaces do not isolate either operation. The application has no such caller for the stores in this cutover.
 
-## Rollback
+## Historical session/cache cutover rollback
 
 Reverting code returns `Rails.cache` and the API client to Redis; no Solid Cache values are copied back. Sessions and registrations created in the database are lost. Pre-cutover Redis cache keys may still exist until their own TTLs expire, so do not assume they are gone: assess whether any remaining values could be stale before they are read after rollback. Leave the `solid_cache_entries` table in place.
+
+This describes reverting the original session/cache cutover, not PR 4a. Reverting PR 4a alone keeps sessions and production caches on Solid Cache and requires redeploying the reverted image and worker module. See the [current rollback instructions](solid-queue-cutover-runbook.md#rollback).
 
 ## Data handling
 

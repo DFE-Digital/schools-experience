@@ -84,7 +84,7 @@ COPY script/docker-entrypoint.sh .
 RUN chmod +x /app/docker-entrypoint.sh
 
 COPY . .
-RUN bundle exec rake assets:precompile SECRET_KEY_BASE=stubbed SKIP_REDIS=true
+RUN bundle exec rake assets:precompile SECRET_KEY_BASE=stubbed
 
 ARG COMMIT_SHA
 ENV SHA=${COMMIT_SHA}

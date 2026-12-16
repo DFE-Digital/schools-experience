@@ -67,46 +67,38 @@ RSpec.describe Healthcheck do
     end
   end
 
-  describe "#test_redis" do
-    subject { described_class.new.test_redis }
+  describe "#test_cache" do
+    subject { described_class.new.test_cache }
 
-    before do
-      allow(ENV).to receive(:[]).and_call_original
-      allow(ENV).to receive(:[]).with("REDIS_URL").and_return \
-        "redis://localhost:6379/1"
+    it "reads and writes Solid Cache even when Rails.cache is in memory" do
+      expect(subject).to be true
+      expect(SolidCache::Entry.count).to be_positive
     end
 
-    context "with working connection" do
-      before do
-        allow(REDIS).to receive(:ping).and_return("PONG")
-      end
+    [ActiveRecord::ConnectionNotEstablished, Errno::ETIMEDOUT, IOError, Timeout::Error].each do |error|
+      context "when the cache raises #{error}" do
+        before { allow(SolidCache::Store).to receive(:new).and_raise(error) }
 
-      it { is_expected.to be true }
-    end
-
-    context "with broken connection" do
-      it "returns false" do
-        [Errno::ETIMEDOUT, Redis::CannotConnectError, OpenSSL::SSL::SSLError, IOError].each do |error|
-          allow(REDIS).to receive(:ping).and_raise error
-          expect(subject).to be false
-        end
+        it { is_expected.to be false }
       end
     end
 
-    context 'with non functional redis' do
+    context "when the write fails" do
       before do
-        allow(REDIS).to receive(:ping) { raise Redis::TimeoutError }
+        store = instance_double(SolidCache::Store, write: false)
+        allow(SolidCache::Store).to receive(:new).and_return(store)
       end
 
       it { is_expected.to be false }
     end
 
-    context "with no configured connection" do
+    context "when the value cannot be read back" do
       before do
-        allow(ENV).to receive(:[]).with("REDIS_URL").and_return nil
+        store = instance_double(SolidCache::Store, write: true, read: nil)
+        allow(SolidCache::Store).to receive(:new).and_return(store)
       end
 
-      it { is_expected.to be_nil }
+      it { is_expected.to be false }
     end
   end
 

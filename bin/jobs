@@ -3,4 +3,8 @@
 require_relative "../config/environment"
 require "solid_queue/cli"
 
+SolidQueue.on_start do
+  Yabeda::Prometheus::Exporter.start_metrics_server!
+end
+
 SolidQueue::Cli.start(ARGV)

@@ -78,10 +78,6 @@ RSpec.describe 'Solid Queue configuration' do # rubocop:disable RSpec/DescribeCl
       end
     end
 
-    it 'no longer uses Sidekiq Cron' do
-      expect(Rails.root.join('config/schedule.yml')).not_to exist
-    end
-
     it 'cleans up finished jobs hourly in every worker environment' do
       cleanup_schedules = environments.map do |environment|
         recurring_config.fetch(environment).fetch('clear_solid_queue_finished_jobs')

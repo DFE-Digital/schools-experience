@@ -6,7 +6,7 @@ describe "Redirecting to Canonical Domain", type: :request do
       healthcheck = instance_double(
         Healthcheck,
         test_gitis: true,
-        test_redis: true,
+        test_cache: true,
         test_postgresql: true,
         test_dfe_signin_api: true,
         deployment: 'not set',

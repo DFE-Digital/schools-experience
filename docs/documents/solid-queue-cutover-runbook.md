@@ -1,6 +1,19 @@
 # Solid Queue cutover runbook
 
-All Active Jobs, all scheduled jobs and the DfE Analytics queue run on Solid Queue in the primary database. Sidekiq receives no new work after this deploy; its worker stays deployed only to drain existing work until the Sidekiq and Redis removal PR (PR 4).
+All Active Jobs, all scheduled jobs and the DfE Analytics queue run on Solid Queue in the primary database. PR 4a removes the old Sidekiq worker and the application's Redis dependency. Redis infrastructure remains until PR 4b, after about a week of soak and Infrastructure review.
+
+## PR 4a merge gates
+
+The PR must remain draft and must not be marked ready or merged until all four gates have recorded evidence:
+
+1. #3636 is deployed to production and about a day of monitoring is clean.
+2. From the PR 3 production image, `bundle exec rake sidekiq_drain:status` reports empty queues, retry set, scheduled set and workers.
+3. All seven old Sidekiq Cron entries are gone and every recurring job has run once on Solid Queue.
+4. Infrastructure has disabled any alert on the Sidekiq worker.
+
+PR 4a deletes the drain and cron-removal tasks. Capture their evidence from PR 3 before deploying PR 4a; they are not available in the new image.
+
+The `cache` field in `/healthcheck.txt` and `/healthcheck` keeps its boolean shape but now checks a short-lived read/write in Solid Cache, not a Redis ping. Infrastructure should confirm monitor expectations. The Solid Queue supervisor exposes the existing Prometheus exporter (default port 9394, configurable with `PROMETHEUS_EXPORTER_PORT`); the retired Sidekiq metrics are not recreated.
 
 ## What runs where
 
@@ -12,7 +25,9 @@ All Active Jobs, all scheduled jobs and the DfE Analytics queue run on Solid Que
 
 Recurring tasks (`config/recurring.yml`, all UTC): entity table checks 00:30, school sync 07:30, tomorrow reminders 09:30, next-week reminders 09:35, add-availability reminders 09:40, closed-schools summary Monday 09:00, finished-job clearing hourly at minute 12.
 
-## Pre-checks (all must be true before deploying)
+## Historical PR 3 pre-checks
+
+The following PR 3 cutover steps are retained as history, not commands to run on the PR 4a image. Their completion must be evidenced by the merge gates above.
 
 1. **Technical Infrastructure has disabled or replaced the `sidekiq_heart_beat` alert.** The metric no longer exists; the alert would fire.
 2. **Deploy window:** not between 09:25 and 09:45 UTC, and not within an hour of 00:30 UTC or Monday 09:00 UTC. The reminder jobs are not idempotent: if the old Sidekiq Cron and the new Solid Queue scheduler both fire, candidates receive duplicate emails and SMS.
@@ -22,11 +37,11 @@ Recurring tasks (`config/recurring.yml`, all UTC): entity table checks 00:30, sc
 
 ## Capacity
 
-Pool size is 6 per Solid Queue process (`DATABASE_CONNECTION_POOL_SIZE=6`). Each replica runs six processes (supervisor, three workers, dispatcher, scheduler), so the configured ceiling is 36 connections per replica. Production and staging run two replicas (72); development and review run one (36). These are maximum configured pools, not measured usage. Web and Sidekiq pools are unchanged (5 per process). On 2026-12-09 production peaked at 31 of 856 connections with CPU at 3.5-5%. Infrastructure must re-confirm headroom against the Terraform plan.
+Pool size is 6 per Solid Queue process (`DATABASE_CONNECTION_POOL_SIZE=6`). Each replica runs six processes (supervisor, three workers, dispatcher, scheduler), so the configured ceiling is 36 connections per replica. Production and staging run two replicas (72); development and review run one (36). These are maximum configured pools, not measured usage. Web pools are unchanged (5 per process); the old Sidekiq worker is removed by PR 4a. On 2026-12-09 production peaked at 31 of 856 connections with CPU at 3.5-5%. Infrastructure must re-confirm headroom against the Terraform plan.
 
 Memory per Solid Queue replica was raised (production 3Gi, others 2Gi) because six Rails processes now run in each container. Treat these as starting points and adjust from observed usage. Raise thread counts and the pool size together (pool >= threads + 2).
 
-## Deploy order
+## Historical PR 3 deploy order
 
 1. Deploy the application image. Terraform makes the Solid Queue worker depend on the web application so startup migrations run first.
 2. Wait until the rollout is complete and every old-image Sidekiq pod has terminated. Old pods load the previous `config/schedule.yml` and can re-register Redis entries on startup, so do not clean up while an old pod can restart.
@@ -43,11 +58,11 @@ Memory per Solid Queue replica was raised (production 3Gi, others 2Gi) because s
    bundle exec rails runner 'puts SolidQueue::RecurringTask.pluck(:key)'
    ```
 
-## First-run watch
+## PR 3 first-run evidence
 
 Confirm each of these enqueues once on Solid Queue and completes (Sentry quiet, `SolidQueue::Job` finished): 00:30 entity table checks, 07:30 school sync, 09:30 / 09:35 / 09:40 reminders (check candidates received exactly one message), Monday 09:00 closed-schools summary.
 
-## Drain Sidekiq
+## Historical PR 3 Sidekiq drain
 
 Keep the Sidekiq worker running until this exits zero (queues `default` and `analytics`, retry set, scheduled set and busy workers all empty). Notify retries can take about 11 hours to clear:
 
@@ -55,7 +70,7 @@ Keep the Sidekiq worker running until this exits zero (queues `default` and `ana
 bundle exec rake sidekiq_drain:status
 ```
 
-Only then proceed to PR 4.
+This command exists only in PR 3. Record its successful output before marking PR 4a ready.
 
 ## Failed jobs
 
@@ -76,7 +91,8 @@ Database connections, CPU, memory and IOPS; Solid Queue table sizes and write vo
 
 ## Rollback
 
-1. Stop the Solid Queue worker so its scheduler cannot enqueue more jobs.
-2. Revert this change: restore `config.active_job.queue_adapter = :sidekiq` and `config/schedule.yml` (and the heartbeat job if its alert is wanted). Keep the Sidekiq worker running.
-3. Drain what is already in Solid Queue by temporarily running `SOLID_QUEUE_SKIP_RECURRING=true bundle exec bin/jobs`, or re-enqueue the required work through Sidekiq. Confirm completion before deleting any queue records.
-4. Keep the Solid Queue tables. Make sure reminders are not scheduled in both places: restore the Redis cron only after the Solid Queue scheduler is stopped.
+For PR 4a rollback, revert PR 4a and redeploy the PR 3 code and worker Terraform module while Redis still exists. This restores the removed dependencies and drain tooling, but keeps Solid Queue as the adapter and scheduler. It cannot restore jobs already drained or discarded from Sidekiq.
+
+Keep the Solid Queue and Solid Cache tables. Do not switch adapters or restore old cron entries as part of a PR 4a rollback. Returning to the pre-PR 3 adapter requires a separate coordinated rollback that stops the Solid Queue scheduler before restoring the old schedules and handles already-persisted Solid Queue work explicitly.
+
+PR 4b removes Redis infrastructure, its variables and the `REDIS_URL` secret only after about a week of soak and Infrastructure review; after that, this rollback requires recreating Redis.

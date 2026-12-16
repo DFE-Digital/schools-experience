@@ -39,13 +39,6 @@ variable "docker_image" {
   description = "Docker image full name to identify it in the registry. Includes docker registry, repository and tag e.g.: ghcr.io/dfe-digital/teacher-pay-calculator:673f6309fd0c907014f44d6732496ecd92a2bcd0"
 }
 
-variable "sidekiq_memory_max" {
-  description = "maximum memory of the sidekiq"
-}
-
-variable "sidekiq_replicas" {
-  description = "number of replicas of the sidekiq"
-}
 variable "solid_queue_replicas" {
   description = "number of replicas of the Solid Queue worker"
 }

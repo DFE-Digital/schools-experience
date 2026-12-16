@@ -13,11 +13,10 @@ class Healthcheck
     read_file "/etc/school-experience-sha"
   end
 
-  def test_redis
-    return nil unless ENV["REDIS_URL"]
-
-    REDIS.ping == "PONG"
-  rescue RuntimeError, *TRANSIENT_REDIS_ERRORS
+  def test_cache
+    store = SolidCache::Store.new(namespace: "healthcheck")
+    store.write("probe", true, expires_in: 1.minute) && store.read("probe") == true
+  rescue ActiveRecord::ActiveRecordError, SystemCallError, IOError, Timeout::Error
     false
   end
 
@@ -47,9 +46,9 @@ class Healthcheck
     dfe_auth = test_dfe_signin_api
     gitis_api = test_gitis
     db = test_postgresql
-    redis = test_redis
+    cache = test_cache
 
-    is_healthy = dfe_auth && gitis_api && db && redis
+    is_healthy = dfe_auth && gitis_api && db && cache
 
     {
       deployment_id: deployment,
@@ -57,7 +56,7 @@ class Healthcheck
       dfe_auth: dfe_auth,
       gitis_api: gitis_api,
       db: db,
-      cache: redis,
+      cache: cache,
       healthy: is_healthy,
       status: is_healthy ? 'OK' : 'FAILING',
     }

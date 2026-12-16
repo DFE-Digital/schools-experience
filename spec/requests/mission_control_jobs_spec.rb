@@ -25,6 +25,15 @@ RSpec.describe "Mission Control Jobs", type: :request do
     expect(response.status).to be_in([200, 302])
   end
 
+  it "keeps authentication when routes are reloaded after serving the dashboard" do
+    get "/jobs", headers: { "HTTP_AUTHORIZATION" => credentials }
+    Rails.application.reload_routes!
+
+    get "/jobs"
+
+    expect(response).to have_http_status(:unauthorized)
+  end
+
   it "uses only the Solid Queue adapter" do
     expect(MissionControl::Jobs.adapters).to eq([:solid_queue])
   end

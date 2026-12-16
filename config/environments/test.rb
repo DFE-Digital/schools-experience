@@ -64,17 +64,11 @@ Rails.application.configure do
   # Tell Active Support which deprecation messages to disallow.
   config.active_support.disallowed_deprecation_warnings = []
 
-  # Use Redis for Session and cache
-  config.cache_store = :redis_cache_store,
-                       {
-                         url: ENV['REDIS_URL'].presence,
-                         db: ENV['TEST_ENV_NUMBER'].presence, # Note DB overrides db in URL if both specified
-                         namespace: 'test-cache'
-                       }
+  config.cache_store = :memory_store
 
   config.session_store :cache_store,
     key: 'schoolex-test-session',
-    expire_after: 1.hour # Sets explicit TTL for Session Redis keys
+    expire_after: 1.hour
 
   # Use the test adapter for active jobs
   config.active_job.queue_adapter = :test

@@ -200,6 +200,12 @@ describe SolidCache::Store do
   describe 'max_age eviction' do
     let(:max_age) { store.max_age }
 
+    it 'enqueues automatic expiry without accessing the test connection from a background thread' do
+      allow(store).to receive(:rand).and_return(0)
+
+      expect { store.write('expiry-trigger', 'value') }.to have_enqueued_job(SolidCache::ExpiryJob)
+    end
+
     def expire!
       SolidCache::Entry.expire(10, max_age: max_age, max_entries: nil, max_size: nil)
     end

@@ -27,9 +27,6 @@ We also have markdown pages within the `docs/documents` folder of this git repo
 - Docker (for PostgreSQL 17 with PostGIS, matching production)
   - `bin/setup` starts it for you with `docker compose -f docker-compose-dev.yml up -d --wait`
   - It listens on port 5433, so it can run alongside a Homebrew Postgres on 5432
-- Redis
-  - `brew install redis`
-  - `brew services start redis`
 - NodeJS 24.13.0
 - Yarn 4.x
 - Chrome (for javascript tests in Cucumber)
@@ -38,7 +35,7 @@ We also have markdown pages within the `docs/documents` folder of this git repo
 
 ### Quick start
 
-1. Install the [prerequisites](#prerequisites) above — `asdf` and its plugins (`asdf install`), plus Docker and Redis (both running).
+1. Install the [prerequisites](#prerequisites) above — `asdf` and its plugins (`asdf install`), plus Docker (running).
 2. Clone this repo.
 3. Run `bin/setup`.
 
@@ -64,8 +61,6 @@ If you'd prefer to install things yourself, or differently:
 4. Make sure Caddy is installed (via `asdf` per the prerequisites, or `brew install caddy`) — it provides local HTTPS; see "Local HTTPS with Caddy" below.
 5. Launch the app with `bin/dev` (served at https://school-experience.localhost).
 
-If you don't wish to use the first available Redis database, set `REDIS_URL` (e.g. in the `.env` file).
-
 ### Running the tests
 
 - `rspec` — Ruby specs
@@ -80,7 +75,9 @@ When running with `RAILS_ENV=production`, Solid Queue is needed for background j
 bundle exec bin/jobs
 ```
 
-Sidekiq remains deployed only to drain work queued before the cutover (see the [cutover runbook](docs/documents/solid-queue-cutover-runbook.md)).
+All jobs and recurring tasks use Solid Queue. The worker exposes Prometheus metrics on port 9394 (override with `PROMETHEUS_EXPORTER_PORT`). See the [operations runbook](docs/documents/solid-queue-cutover-runbook.md).
+
+Production sessions, registrations and cache use Solid Cache in PostgreSQL. Development and test use an in-memory Rails cache and session store; restarting the app loses local sessions. Redis is not needed to boot the app or worker.
 
 ### Local HTTPS with Caddy
 
@@ -192,16 +189,4 @@ SELENIUM_CHROME_DRIVER=true
 
 ```bash
 rake tmp:clear
-```
-
-2. IF you find your tests are failing with a notice about `Failure/Error: require File.expand_path('../config/environment', __dir__)` you will need to make sure you have an instance of Redis running a simple way to do this in a separate terminal is to run the following command
-
-```bash
-brew services start redis
-```
-
-or
-
-```bash
-redis-server
 ```
