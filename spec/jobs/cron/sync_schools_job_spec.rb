@@ -1,8 +1,7 @@
 require 'rails_helper'
 
 describe Cron::SyncSchoolsJob, type: :job do
-  it 'uses Solid Queue on the low-priority queue' do
-    expect(described_class.queue_adapter).to be_a(ActiveJob::QueueAdapters::SolidQueueAdapter)
+  it 'uses the low-priority queue' do
     expect(described_class.queue_name).to eq('low_priority')
   end
 

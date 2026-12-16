@@ -109,7 +109,7 @@ Rails.application.configure do
     expire_after: 3.hours, # Sets explicit TTL for Session Redis keys
     same_site: :lax
 
-  config.active_job.queue_adapter = :sidekiq
+  config.active_job.queue_adapter = :solid_queue
 
   config.ssl_options = {
     redirect: {

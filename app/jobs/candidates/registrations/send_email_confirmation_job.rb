@@ -1,9 +1,6 @@
 module Candidates
   module Registrations
     class SendEmailConfirmationJob < ApplicationJob
-      # GSE Solid Queue Pilot U2; remove in PR 3 when the global adapter switches.
-      self.queue_adapter = :solid_queue
-
       queue_as :default
 
       # Keyword arguments are stored by name so Mission Control can filter them.
