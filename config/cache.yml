@@ -21,7 +21,7 @@
 # Whether the database can hold the resulting shared table is UNVERIFIED and
 # must be confirmed with Technical Infrastructure before rollout.
 default: &default
-  store_options:
+  store_options: &store_options
     max_age: <%= 2.days.to_i %>
 
 development:
@@ -29,6 +29,10 @@ development:
 
 test:
   <<: *default
+  store_options:
+    <<: *store_options
+    # Expiry threads can deadlock against transactional fixtures' shared connection.
+    expiry_method: :job
 
 staging:
   <<: *default
