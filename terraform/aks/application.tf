@@ -25,7 +25,6 @@ module "application_configuration" {
     local.airbyte_secrets,
     {
       DATABASE_URL = module.postgres[0].url
-      REDIS_URL    = module.redis-cache[0].url
 
       GOOGLE_CLOUD_CREDENTIALS = var.enable_dfe_analytics_federated_auth ? module.dfe_analytics[0].google_cloud_credentials : null
     }
