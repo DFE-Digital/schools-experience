@@ -32,6 +32,7 @@ module Candidates
           self.degree_stage_explaination = nil unless other?
           self.degree_subject = degree_subject_raw if degree_subject_raw
           self.degree_subject = degree_subject_nojs if !degree_subject_raw && nojs?
+          self.degree_subject_nojs = degree_subject
         end
 
         def available_degree_stages

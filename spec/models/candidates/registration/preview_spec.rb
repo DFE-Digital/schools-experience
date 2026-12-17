@@ -18,6 +18,14 @@ RSpec.describe Candidates::Registration::Preview do
     expect(preview).to have_attributes(degree_stage: 'Other - Self taught', dbs_check_document: 'No')
   end
 
+  it 'provides the attributes required by the candidate confirmation email' do
+    expect(preview).to have_attributes(
+      teaching_subject_first_choice: registration.subject_first_choice,
+      teaching_subject_second_choice: registration.subject_second_choice,
+      placement_outcome: registration.objectives
+    )
+  end
+
   it 'describes availability by the free text for flexible schools' do
     expect(preview.placement_availability_description).to eq 'Any Monday'
   end

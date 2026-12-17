@@ -34,6 +34,18 @@ module Candidates
         registration.has_dbs_check ? 'Yes' : 'No'
       end
 
+      def teaching_subject_first_choice
+        subject_first_choice
+      end
+
+      def teaching_subject_second_choice
+        subject_second_choice
+      end
+
+      def placement_outcome
+        objectives
+      end
+
       def placement_availability_description
         fixed_dates? ? placement_date.to_s : availability
       end

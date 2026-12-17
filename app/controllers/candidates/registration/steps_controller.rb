@@ -11,11 +11,14 @@ module Candidates
 
         @step = wizard.current_step
         @step_id = wizard.current_step_name
+        render :unmet_requirements if unmet_requirements?
       end
 
       def update
         if wizard.save_current_step
           remember_registration
+          return render :unmet_requirements if unmet_requirements?
+
           redirect_to after_save_path
         else
           @step = wizard.current_step
@@ -29,6 +32,10 @@ module Candidates
     def normalize_step
       params[:step] = params[:step].tr("-", "_")
     end
+
+      def unmet_requirements?
+        wizard.current_step_name == :background_check && !wizard.requirements_met?
+      end
 
       def wizard
         @wizard ||= Wizard.new(

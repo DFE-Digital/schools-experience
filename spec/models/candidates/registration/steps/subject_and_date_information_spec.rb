@@ -12,6 +12,18 @@ RSpec.describe Candidates::Registration::Steps::SubjectAndDateInformation do
     expect(step_for).not_to be_valid
   end
 
+  it 'reports whether primary and secondary dates are available' do
+    expect(step_for).not_to have_primary_dates
+    expect(step_for).not_to have_secondary_dates
+    expect(step_for).not_to have_primary_and_secondary_dates
+
+    create(:bookings_placement_date, :not_supporting_subjects, bookings_school: school)
+    step = step_for
+    expect(step).to have_primary_dates
+    expect(step).not_to have_secondary_dates
+    expect(step).not_to have_primary_and_secondary_dates
+  end
+
   it 'is valid with a date that is not subject specific' do
     date = create(:bookings_placement_date, bookings_school: school)
     expect(step_for(bookings_placement_date_id: date.id)).to be_valid

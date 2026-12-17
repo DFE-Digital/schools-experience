@@ -83,9 +83,37 @@ RSpec.describe 'Candidates::Registration sign in', type: :request do
     end
   end
 
+  context 'when a candidate repeatedly submits an incorrect verification code' do
+    include_context 'when the API candidate matches back'
+    include_context 'when the API returns an incorrect verification code'
+
+    it 'limits attempts by the registration email even if the submitted email changes' do
+      submit_personal_information
+
+      5.times do |attempt|
+        put candidates_school_registration_sign_in_path(school), params: {
+          candidates_verification_code: { code: '000000', email: "other-#{attempt}@example.com" }
+        }
+      end
+
+      put candidates_school_registration_sign_in_path(school), params: {
+        candidates_verification_code: { code: '000000', email: 'another@example.com' }
+      }
+
+      expect(response).to have_http_status(:too_many_requests)
+    end
+  end
+
   it 'sends a candidate with no personal information back to the start' do
     get candidates_school_registration_sign_in_path(school)
 
     expect(response).to redirect_to(registration_step_path(school, :personal_information))
+  end
+
+  it 'does not accept PATCH for verification code exchange' do
+    expect {
+      patch candidates_school_registration_sign_in_path(school),
+        params: { candidates_verification_code: { code: '000000' } }
+    }.to raise_error(ActionController::RoutingError)
   end
 end

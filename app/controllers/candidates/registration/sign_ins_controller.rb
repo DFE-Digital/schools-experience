@@ -3,6 +3,9 @@ module Candidates
     class SignInsController < ApplicationController
       include CurrentRegistration
 
+      rate_limit to: 5, within: 15.minutes, by: -> { current_registration.email.to_s.strip.downcase },
+        only: :update, with: -> { head :too_many_requests }
+
       before_action :require_personal_information
 
       def show

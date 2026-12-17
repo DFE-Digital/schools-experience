@@ -73,6 +73,18 @@ RSpec.describe 'Candidates::Registration steps', type: :request do
       expect(response.body).to include('Session expired')
     end
 
+    it 'starts a new registration after the expired session page' do
+      patch registration_step_path(flexible_school, :personal_information),
+        params: { personal_information: { first_name: 'Ada', last_name: 'Lovelace', email: 'ada@example.com' } }
+      Candidates::Registration.update_all(expires_at: 1.minute.ago)
+
+      get registration_step_path(flexible_school, :contact_information)
+      get registration_step_path(flexible_school, :personal_information)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include('First name')
+    end
+
     it 'keeps registrations for different schools apart' do
       patch registration_step_path(flexible_school, :personal_information),
         params: { personal_information: { first_name: 'Ada', last_name: 'Lovelace', email: 'ada@example.com' } }

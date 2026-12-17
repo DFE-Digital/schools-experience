@@ -51,6 +51,17 @@ RSpec.describe 'Candidates::Registration preview and confirmation', type: :reque
 
       expect(response).to redirect_to(candidates_school_registration_preview_path(school))
     end
+
+    describe 'DBS requirements' do
+      it 'shows the unmet-requirements outcome instead of progressing' do
+        patch registration_step_path(school, :background_check),
+          params: { background_check: { has_dbs_check: 'false' } }
+
+        expect(response).to render_template('candidates/registration/steps/unmet_requirements')
+        expect(response.body).to include('You need a DBS certificate at this school')
+        expect(Bookings::PlacementRequest.count).to eq 0
+      end
+    end
   end
 
   describe 'confirming by email' do

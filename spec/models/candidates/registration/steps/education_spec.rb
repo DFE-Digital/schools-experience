@@ -38,6 +38,10 @@ RSpec.describe Candidates::Registration::Steps::Education do
     expect(step.degree_subject).to eq 'Maths'
   end
 
+  it 'populates the no-javascript field from the saved subject' do
+    expect(described_class.new(degree_stage: stage, degree_subject: 'Maths').degree_subject_nojs).to eq 'Maths'
+  end
+
   it 'takes the subject from the autocomplete field when present' do
     step = described_class.new(degree_stage: stage, degree_subject_raw: 'Chemistry')
     expect(step.degree_subject).to eq 'Chemistry'

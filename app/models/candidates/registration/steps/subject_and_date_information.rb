@@ -45,7 +45,19 @@ module Candidates
         end
 
         def primary_and_secondary_dates?
-          primary_placement_dates.any? && secondary_placement_dates_grouped_by_date.any?
+          has_primary_and_secondary_dates?
+        end
+
+        def has_primary_dates?
+          primary_placement_dates.any?
+        end
+
+        def has_secondary_dates?
+          secondary_placement_dates_grouped_by_date.any?
+        end
+
+        def has_primary_and_secondary_dates?
+          has_primary_dates? && has_secondary_dates?
         end
 
       private

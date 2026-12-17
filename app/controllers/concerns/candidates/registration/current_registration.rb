@@ -36,6 +36,7 @@ module Candidates
       end
 
       def render_expired
+        clear_expired_registration_token
         render 'candidates/registrations/placement_requests/session_expired'
       end
 
@@ -63,6 +64,21 @@ module Candidates
 
       def registrations_cookie
         cookies.encrypted[:registrations].presence || {}
+      end
+
+      def clear_expired_registration_token
+        return unless registration_token.present? && find_registration.nil?
+
+        registrations = registrations_cookie.except(@school.urn.to_s)
+        if registrations.empty?
+          cookies.delete(:registrations)
+        else
+          cookies.encrypted[:registrations] = {
+            value: registrations,
+            expires: Candidates::Registration::Expirable::LIFETIME.from_now,
+            httponly: true, secure: Rails.env.production?, same_site: :lax
+          }
+        end
       end
     end
   end

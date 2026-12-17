@@ -59,11 +59,17 @@ module Candidates
       end
 
       def first_incomplete_step_path
-        route_strategy.resolve(step_id: full_flow.find { |step_id| !valid?(step_id) } || root_step)
+        incomplete_step = full_flow.find { |step_id| !valid?(step_id) }
+        incomplete_step ||= :background_check unless requirements_met?
+        route_strategy.resolve(step_id: incomplete_step || root_step)
       end
 
       def complete?
-        full_flow.all? { |step_id| valid?(step_id) }
+        full_flow.all? { |step_id| valid?(step_id) } && requirements_met?
+      end
+
+      def requirements_met?
+        DbsRequirements.new(registration).met?
       end
 
     private

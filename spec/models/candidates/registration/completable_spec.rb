@@ -64,5 +64,12 @@ RSpec.describe Candidates::Registration::Completable do
       expect { registration.complete(host: 'example.com') }.to raise_error(described_class::Incomplete)
       expect(Bookings::PlacementRequest.count).to eq 0
     end
+
+    it 'refuses a registration that does not meet the school DBS requirements' do
+      registration.update!(has_dbs_check: false)
+
+      expect { registration.complete(host: 'example.com') }.to raise_error(described_class::Incomplete)
+      expect(Bookings::PlacementRequest.count).to eq 0
+    end
   end
 end
