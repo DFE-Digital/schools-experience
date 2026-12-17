@@ -19,11 +19,11 @@ permissions:
   id-token: write
 
 env:
-  code-coverage-artifact-name: code_coverage_${{github.run_number}}_${{github.run_attempt}}
-  unit-tests-artifact-name: unit_tests_${{github.run_number}}_${{github.run_attempt}}
-  rubocop-artifact-name: rubocop_results_${{github.run_number}}_${{github.run_attempt}}
-  cucumber-tests-artifact-name: cucumber_tests_${{github.run_number}}_${{github.run_attempt}}
-  selenium-cucumber-tests-artifact-name: selenium_cucumber_tests_${{github.run_number}}_${{github.run_attempt}}
+  code-coverage-artifact-name: code_coverage_${{github.run_number}}
+  unit-tests-artifact-name: unit_tests_${{github.run_number}}
+  rubocop-artifact-name: rubocop_results_${{github.run_number}}
+  cucumber-tests-artifact-name: cucumber_tests_${{github.run_number}}
+  selenium-cucumber-tests-artifact-name: selenium_cucumber_tests_${{github.run_number}}
   DOCKER_BUILD_RECORD_UPLOAD: false
 
 jobs:
@@ -191,6 +191,7 @@ jobs:
         with:
           name: ${{ env.rubocop-artifact-name }}
           path: ${{ github.workspace }}/out/rubocop-result.json
+          overwrite: true
 
       - name: Run Specs
         run: |
@@ -207,6 +208,7 @@ jobs:
         with:
           name: ${{ env.unit-tests-artifact-name }}
           path: ${{ github.workspace }}/out/test-report.xml
+          overwrite: true
 
       - name: Keep Code Coverage Report
         if: always()
@@ -214,6 +216,7 @@ jobs:
         with:
           name: ${{ env.code-coverage-artifact-name }}
           path: ${{ github.workspace }}/coverage/coverage.json
+          overwrite: true
 
   security_tests:
     name: Security Tests
@@ -284,6 +287,7 @@ jobs:
         with:
           name: ${{ env.cucumber-tests-artifact-name }}_${{ matrix.node }}
           path: ${{ github.workspace }}/out
+          overwrite: true
 
   selenium_cucumber_tests:
     name: Chrome Cucumber Tests
@@ -331,6 +335,7 @@ jobs:
         with:
           name: ${{ env.selenium-cucumber-tests-artifact-name }}_${{ matrix.node }}
           path: ${{ github.workspace }}/out
+          overwrite: true
 
   sonarcloud:
     name: SonarCloud
