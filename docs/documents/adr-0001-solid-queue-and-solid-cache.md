@@ -155,10 +155,16 @@ Rollback returns `Rails.cache` and the API client to their previous Redis stores
 ## Amendment 5: remove Sidekiq and Redis application wiring (PR 4a)
 
 - **Status:** Implementation proposed; the PR stays draft until all four [merge gates](solid-queue-cutover-runbook.md#pr-4a-merge-gates) are evidenced. This supersedes the temporary Sidekiq drain deployment in amendment 4.
-- **Scope:** Remove Sidekiq gems, configuration, dashboard, drain tooling, local services and the old worker Terraform module in the same deployment. Keep the Redis service, Terraform variables and `REDIS_URL` secret for PR 4b after about a week of soak and Infrastructure review.
+- **Scope:** Remove Sidekiq gems, configuration, dashboard, drain tooling, local services and the old worker Terraform module in the same deployment. The Redis service and `REDIS_URL` secret were left for PR 4b.
 
 Production sessions, registrations, Rails cache, API cache and rate limiting remain on Solid Cache. Development and test use an in-memory Rails cache and cache-backed sessions; dedicated registration storage remains on Solid Cache. The healthcheck's existing boolean `cache` field now probes Solid Cache with a short-lived read/write. Rack::Attack continues to fail open and report database, system, I/O and timeout errors to Sentry.
 
 The Solid Queue supervisor starts the existing Prometheus exporter; Mission Control remains non-production only. `connection_pool` is no longer directly pinned for Sidekiq and remains an Active Support dependency. The API client's circuit-breaker dependency chain still includes the `redis` gem via Stoplight and Redlock, but Stoplight's default store is memory and no application configuration selects its Redis store; this is not a Redis service consumer.
 
-The deleted cron-removal and drain tasks must be run and their successful output captured from the PR 3 image before PR 4a is marked ready. Reverting PR 4a and redeploying restores the dependencies and old worker while Redis remains, but does not restore drained Sidekiq work or move Solid Queue jobs back to Redis.
+The deleted cron-removal and drain tasks must be run and their successful output captured from the PR 3 image before PR 4a is marked ready. Reverting PR 4a and redeploying restores the dependencies and old worker (after Redis is recreated by reverting PR 4b), but does not restore drained Sidekiq work or move Solid Queue jobs back to Redis.
+
+## Amendment 6: remove the Redis service (PR 4b)
+
+- **Status:** Implemented 2026-12-16; the PR stays draft until its merge gates are met (about a week of PR 4a soak in production, Infrastructure confirming no other consumer, and a per-environment plan showing only the Redis destroy).
+- **Scope:** Remove the `redis-cache` Terraform module and the `REDIS_URL` secret. Redis is removed in development, review, staging and production, applied in that order. Postgres, Solid Queue and Solid Cache Terraform are unchanged. No data is migrated; Redis contents are discarded.
+- **Rollback:** Revert PR 4b and apply to recreate an empty Redis. Reverting PR 4a is a separate decision.

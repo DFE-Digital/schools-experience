@@ -71,7 +71,7 @@ variable "azure_enable_backup_storage" {
 
 variable "infra_key_vault_name" {
   default     = null
-  description = "The name of the key vault to get postgres and redis"
+  description = "The name of the key vault to get postgres"
 }
 variable "key_vault_resource_group" {
   default     = null
