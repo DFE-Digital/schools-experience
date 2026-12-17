@@ -38,8 +38,7 @@ module Candidates
 
       def placement_preference_params
         params.require(:candidates_registrations_placement_preference).permit(
-          :objectives,
-          :bookings_placement_date_id
+          :objectives
         ).merge(urn: current_urn)
       end
 
