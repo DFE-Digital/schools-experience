@@ -2,7 +2,7 @@
   "name": "school_experience",
   "private": true,
   "dependencies": {
-    "@babel/core": "7",
+    "@babel/core": "8",
     "@babel/preset-env": "8",
     "@googlemaps/js-api-loader": "^1.16.8",
     "@hotwired/stimulus": "^3.2.2",
@@ -17,7 +17,7 @@
     "js-cookie": "^3.0.7",
     "json5": "2.2.3",
     "sass": "^1.108.2",
-    "semver": "^7.8.5"
+    "semver": "^7.8.6"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
