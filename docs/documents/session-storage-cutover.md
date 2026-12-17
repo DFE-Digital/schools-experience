@@ -6,53 +6,38 @@ layout: page
 
 # Session and registration storage cutover
 
-Historical cutover notes for [ADR 0001, amendments 1 and 2](adr-0001-solid-queue-and-solid-cache.md#amendment-1-sessions-and-registrations-use-solid-cache-not-custom-tables). Nothing here is approval to deploy.
+Historical record for [ADR 0001, amendments 1 and 2](adr-0001-solid-queue-and-solid-cache.md#amendment-1-sessions-and-registrations-use-solid-cache-not-custom-tables). The migration is complete (2026-12-17) and Redis has been destroyed in all environments. Nothing here is a to-do list. There is no rollback to Redis.
 
-PR 4a removes Sidekiq and Redis application wiring after the [four merge gates](solid-queue-cutover-runbook.md#pr-4a-merge-gates) are evidenced. Production and staging continue to use Solid Cache. Development and test now use an in-memory Rails cache and cache-backed sessions; dedicated registration storage still uses Solid Cache. Redis infrastructure and its secret remain until PR 4b.
+## What moved
 
-## What changes
+Rails sessions and unfinished candidate registrations moved from Redis to Solid Cache in the primary database. Later, `Rails.cache`, the API client's HTTP cache and Rack::Attack counters also moved. Development and test use an in-memory Rails cache and cache-backed sessions; dedicated registration storage still uses Solid Cache.
 
-Rails sessions and unfinished candidate registrations move from Redis to Solid Cache in the primary database. There is no data migration. The user accepted a planned session reset and loss of unfinished registrations at cutover.
+## What was abandoned
 
-- **Sessions:** everyone is signed out once and anonymous form state is lost.
-- **Registrations:** a registration started before cutover cannot be resumed. The candidate must start again.
+No data was migrated. The user accepted a planned session reset and loss of unfinished registrations at cutover.
+
+- **Sessions:** everyone was signed out once and anonymous form state was lost.
+- **Registrations:** a registration started before cutover could not be resumed. The candidate had to start again.
 - **Old confirmation links** (`/candidates/confirm/<uuid>`) for pre-cutover registrations show the existing session-expired behaviour.
-- **Pending registration jobs** (`Candidates::Registrations::SendEmailConfirmationJob` and `PlacementRequestJob`) call `RegistrationStore#retrieve!`. After cutover they raise `SessionNotFound` and go through the normal job retry and Sentry path; they do not send email.
-- Old session and registration Redis keys expire on their own TTL (one day for registrations, three hours for sessions). Nothing deletes them. Rails and API cache values are also not migrated or explicitly cleared; see the cache cutover below.
+- **Pending registration jobs** (`Candidates::Registrations::SendEmailConfirmationJob` and `PlacementRequestJob`) raised `SessionNotFound` and went through the normal job retry and Sentry path.
+- Redis cache contents were abandoned and have now been destroyed with the Redis service.
 
-## Preflight
+## Rails and API cache
 
-1. Capacity: confirm the database and pools with Technical Infrastructure. **Outstanding.**
-2. Drain: in Sidekiq (queues, scheduled and retry sets), check for `SendEmailConfirmationJob` and `PlacementRequestJob`. Wait for them to finish, or accept that they will fail and be retried to exhaustion.
-3. Choose a quiet time and tell support that candidates mid-registration will need to restart.
-4. Run the `solid_cache_entries` migration before the new code is deployed.
+Production and staging moved `Rails.cache` and the API client's HTTP cache from Redis to the shared `solid_cache_entries` table. Rack::Attack uses `Rails.cache`. The notes below record the cutover effects and capacity reasoning, and the cache limits still apply.
 
-## Deploy
-
-Deploy the code. No flags or phases. Check sign-in for candidates and schools, a new registration through to email confirmation, and logout.
-
-## Rails and API cache cutover
-
-In the original cache cutover, production and staging moved `Rails.cache` and the API client's HTTP cache from Redis to the shared `solid_cache_entries` table. Rack::Attack uses `Rails.cache`. Sidekiq and its Redis pool remained until PR 4a.
-
-- Redis cache contents are abandoned, not migrated. `Rails.cache` starts cold, and Rack::Attack counters and active bans reset once. The API HTTP cache also starts cold; monitor Get Into Teaching API request volume and response times while it warms up.
+- Redis cache contents were abandoned, not migrated. `Rails.cache` started cold, and Rack::Attack counters and active bans reset once. The API HTTP cache also started cold.
 - Transient Solid Cache errors from `Rails.cache` and the API cache are reported to Sentry and return fallback values, so optional cache failures do not break requests. The dedicated session and registration stores retain their strict error behavior.
 - The API invalidator calls `clear` for matching POST/PUT requests. Solid Cache `clear` truncates/deletes the whole table, ignoring namespaces. The current GSE generated operations are guarded by `spec/solid_cache/store_spec.rb`; keep the enumerated operations current. A new matching operation must use key-based invalidation or a separate table before it is moved to Solid Cache.
 - GSE currently calls five GET route templates: three static (`lookup_items/teaching_subjects`, `privacy_policies/latest`, `operations/health_check`) and two candidate-specific (`schools_experience/candidates/{id}` and `schools_experience/candidates?ids=...`). The client's default `ByUrl` strategy stores one Solid Cache key per full URL; any `Vary` variants live inside that key's value. Candidate IDs and ID-list query values make the URL count unbounded by the five templates, and no variant cap is configured.
 - `faraday-http-cache` 3.0.0 caches only allowed response status codes when a response is fresh or has an ETag/Last-Modified validator, unless `no-store` forbids it. It checks `Cache-Control` (`s-maxage`/`max-age`) or `Expires`, adjusted by `Age`; validators permit revalidation. It does not pass response freshness as `expires_in` to the store. A stale value is revalidated rather than served fresh, but remains in the table until replaced or age cleanup runs.
 - Evidence captured 2026-12-03 without credentials: production `GET /api/operations/health_check` returned 200, 142 body bytes and no `Cache-Control`, `Expires`, `Vary`, `ETag` or `Last-Modified`, so Faraday does not store it. `GET /api/lookup_items/teaching_subjects` and `/api/privacy_policies/latest` returned 401 with empty bodies. The local environment has no API token, so successful authenticated response headers and representative protected response sizes are unverified.
-- Solid Cache 1.0.10's configured two-day `max_age` is not a hard cap and there is no scheduled purge. It only schedules asynchronous cleanup after writes; defaults are a background thread, 100-row batches and roughly one batch per 50 successful writes. Stale rows can remain longer when cleanup is delayed or there are no writes. `max_size` and Solid Cache `max_entries` are unset. Thus the worst-case table size cannot be calculated from route count: estimate it as static cacheable URLs plus distinct candidate URLs/ID lists in 48 hours times measured serialized response size, plus per-IP rate-limit/ban records and session/registration data. Infrastructure must get those volume and size measurements and confirm DB/pool headroom before rollout.
+- Solid Cache 1.0.10's configured two-day `max_age` is not a hard cap and there is no scheduled purge. It only schedules asynchronous cleanup after writes; defaults are a background thread, 100-row batches and roughly one batch per 50 successful writes. Stale rows can remain longer when cleanup is delayed or there are no writes. `max_size` and Solid Cache `max_entries` are unset. Thus the worst-case table size cannot be calculated from route count: estimate it as static cacheable URLs plus distinct candidate URLs/ID lists in 48 hours times measured serialized response size, plus per-IP rate-limit/ban records and session/registration data. Infrastructure was asked to measure volume and size and confirm DB/pool headroom before rollout.
 - Rack::Attack has two per-IP, one-minute counters (one key per IP per bucket and rule, expiring just after the bucket), plus a short-lived per-IP Fail2Ban count and a ban key lasting `FAIL2BAN` minutes. Logical TTLs are enforced on read; physical deletion still waits for Solid Cache cleanup. Verify `FAIL2BAN` is no more than 2,880 minutes, or the shared two-day age cleanup could end a ban early.
 
-**Capacity recommendation:** retain the accepted two-day `max_age` for this PR and do not set `max_size`: a size cap is shared by sessions and registrations and could evict live data. This leaves no hard upper bound; deployment is gated on Infrastructure measuring 48-hour URL/IP cardinality and representative response sizes, confirming headroom, and setting a table-size alert on `solid_cache_entries` row count and `pg_total_relation_size`. If the measured volume needs a hard limit, make a separate explicit decision between a shared-table cap (with session/registration eviction risk) and isolating the API cache. The repository has no data to justify a numeric cap today.
+**Capacity recommendation (as made at cutover, still in force):** keep the accepted two-day `max_age` and do not set `max_size`: a size cap is shared by sessions and registrations and could evict live data. This leaves no hard upper bound. Infrastructure was to measure 48-hour URL/IP cardinality and representative response sizes, confirm headroom, and set a table-size alert on `solid_cache_entries` row count and `pg_total_relation_size`. If the measured volume needs a hard limit, make a separate explicit decision between a shared-table cap (with session/registration eviction risk) and isolating the API cache. The repository has no data to justify a numeric cap today.
 
 Do not call `clear` or `delete_matched` on any store using `solid_cache_entries`. Namespaces do not isolate either operation. The application has no such caller for the stores in this cutover.
-
-## Historical session/cache cutover rollback
-
-Reverting code returns `Rails.cache` and the API client to Redis; no Solid Cache values are copied back. Sessions and registrations created in the database are lost. Pre-cutover Redis cache keys may still exist until their own TTLs expire, so do not assume they are gone: assess whether any remaining values could be stale before they are read after rollback. Leave the `solid_cache_entries` table in place.
-
-This describes reverting the original session/cache cutover, not PR 4a. Reverting PR 4a alone keeps sessions and production caches on Solid Cache and requires redeploying the reverted image and worker module. See the [current rollback instructions](solid-queue-cutover-runbook.md#rollback).
 
 ## Data handling
 

@@ -6,19 +6,20 @@ layout: page
 
 # ADR 0001: Replace Redis and Sidekiq with Solid Queue and Solid Cache
 
-- **Status:** Accepted (documentation only; no runtime change is made by this ADR)
+- **Status:** Accepted and implemented. The migration was completed on 2026-12-17 and Redis has been destroyed in all environments. This is now a historical record; the sections below keep their original wording where they describe the plan.
+- **Decision date and amendments:** amendments 1 to 6 record how the plan changed during delivery.
 - **Scope:** Background jobs, cache data, candidate registration data, login sessions
 
 ## Context
 
-Redis currently does these jobs for the service:
+Before the migration, Redis did these jobs for the service:
 
 - **Background jobs:** Sidekiq runs jobs, scheduled jobs, retries and cron tasks (`config/schedule.yml`). Sidekiq Web is exposed in lower environments only.
 - **Cache:** `config.cache_store` uses `:redis_cache_store`.
 - **Login sessions:** `config.session_store :cache_store` keeps Rails sessions in the cache, with a 3 hour TTL in production.
 - **Unfinished candidate registrations:** these are not in the Rails session. `Candidates::Registrations::RegistrationStore` writes them directly to Redis (the `REDIS` connection pool), under a random UUID key, and they expire after one day.
 - **External API responses:** production uses a Redis cache store with the `GIT-API-HTTP` namespace.
-- **Rate limiting:** Rack::Attack has no store configured, so its throttle counters and Fail2Ban bans use `Rails.cache` (Redis today). It fails open on transient Redis errors.
+- **Rate limiting:** Rack::Attack has no store configured, so its throttle counters and Fail2Ban bans use `Rails.cache` (Redis at the time). It fails open on transient Redis errors.
 - **Monitoring:** `Cron::HeartBeatJob` runs every minute and feeds the `sidekiq_heart_beat` metric.
 
 We want fewer moving parts. The primary Postgres/PostGIS database is already operated and backed up.
@@ -35,7 +36,7 @@ We want fewer moving parts. The primary Postgres/PostGIS database is already ope
 4. **Retries:** keep or add retries with timing as close as practical to today's effective behaviour. Sentry must be told after the last retry fails. We do not prescribe a blanket ten attempts over four hours.
    - Current source: `ApplicationJob` allows up to three attempts (`attempts: 3`, so two retries) for `StandardError` with `polynomially_longer` waits. `Notify::BaseJob` allows up to seven attempts for its retryable error, waiting 1 minute, 10 minutes, 1 hour, 2 hours, then 4 hours between attempts. `attempts` counts total attempts, not retries. Sidekiq's own retries are separate and add to this.
    - The full effective schedule and the direct Sentry capture paths are still to be mapped.
-5. **Mission Control** (jobs dashboard) is available in lower environments only, like Sidekiq Web today. It is not mounted in production. Keep current development access and basic authentication elsewhere. Production operations use a console and a runbook.
+5. **Mission Control** (jobs dashboard) is available in lower environments only, like Sidekiq Web did. It is not mounted in production. Keep current development access and basic authentication elsewhere. Production operations use a console and a runbook.
 6. **Worker health:** follow the Publish approach of checking recent `SolidQueue::Process` heartbeats for the Worker, Dispatcher and Scheduler (when recurring tasks are enabled), instead of an every-minute heartbeat job. Retire `Cron::HeartBeatJob` and the `sidekiq_heart_beat` metric. Remove the old alert together with Technical Infrastructure. Probe wiring is decided with them; a worker failure must not automatically remove web traffic. References: Publish [healthchecks](https://github.com/DFE-Digital/publish-teacher-training/blob/cd9d6796cfc9e8ae7fe717578ef6bd08480adacc/guides/healthchecks.md) and [recurring cutover](https://github.com/DFE-Digital/publish-teacher-training/blob/cd9d6796cfc9e8ae7fe717578ef6bd08480adacc/guides/solid-queue-recurring-cutover.md).
 7. **No database scaling now.** Before runtime work, check database capacity and the effective connection pool per process with Technical Infrastructure, including Sidekiq and Solid Queue running together. A capacity problem is escalated, not fixed by assuming a scale-up.
 
@@ -70,9 +71,9 @@ Each step is a separate change.
 5. **Global adapter and remaining recurring cutover**, after the pilot is monitored and approved.
 6. **Remove Redis and Sidekiq** only after the old queues, scheduled sets and retry sets have drained.
 
-Rollback has limits: reverting code does not move new database records or jobs back to Redis. Plan each step with that in mind.
+Rollback had limits: reverting code would not have moved new database records or jobs back to Redis. Each step was planned with that in mind.
 
-## Open checks (not yet performed)
+## Open checks (all completed during delivery)
 
 - Effective retry schedule including Sidekiq retries, and direct Sentry capture paths.
 - Rails session-hash uses that the login session table does not cover.
@@ -86,7 +87,7 @@ AQTS followed the same path: ADR #3313, cache #3312, queue coexistence #3316/#33
 
 ## Amendment 1: sessions and registrations use Solid Cache, not custom tables
 
-- **Status:** Accepted amendment; nothing is deployed yet. This amends decision 2 and rollout step 2. It does not rewrite the original decision.
+- **Status:** Accepted and implemented. This amends decision 2 and rollout step 2. It does not rewrite the original decision.
 
 The Get Into Teaching app moved its sessions to Solid Cache ([get-into-teaching-app#5301](https://github.com/DFE-Digital/get-into-teaching-app/pull/5301)). That is simpler than the custom tables decision 2 described, so we follow it instead.
 
@@ -102,7 +103,7 @@ The Get Into Teaching app moved its sessions to Solid Cache ([get-into-teaching-
 **Consequences and risks**
 
 - Everyone is signed out once, and registrations that are not finished at cutover are lost. See [the cutover runbook](session-storage-cutover.md) for the preflight and for what happens to old confirmation links and pending jobs.
-- Rollback is not lossless. Reverting code returns to Redis; sessions and registrations created in the database are lost.
+- Rollback was not lossless. Reverting code would have returned to Redis (now removed); sessions and registrations created in the database are lost.
 - Solid Cache deletes rows by age, size or entry count when those limits are configured, never by an entry's own expiry; expired entries are just not returned. `max_age` is 2 days (more than the longest TTL) and counts from the row's first write, not the last. A registration or session rewritten for more than two days is evicted, which is narrower than Redis' reset-on-write. Characterised with solid_cache 1.0.10 in `spec/solid_cache/store_spec.rb`: an entry rewritten at 47 hours is removed at 49 hours despite a live `expires_in`. Only a session or registration continuously active for over two days is affected, but this is routine eviction of live data, not covered by the accepted cutover reset. **Decision recorded (user, separate from the cutover reset):** keep `max_age` at two days and accept possible loss of still-active sessions or registrations. Raising it would only postpone the loss. No custom lifecycle mechanism is added. `max_size` and `max_entries` are unset on purpose, so live entries are not evicted by those limits.
 - Namespaces only separate keys. Both uses share one table, one age policy, and any Solid Cache clear. The API client clears its whole cache on POST/PUT to `/api/teaching_events`; amendment 2 records the guard that allows its cache to share the table safely.
 - The table holds personal data (registrations contain candidate details; sessions contain identity data). It is blocked from analytics in `config/analytics_blocklist.yml`, appears in database backups and must stay out of logs and sanitised or shared dumps.
@@ -111,7 +112,7 @@ The Get Into Teaching app moved its sessions to Solid Cache ([get-into-teaching-
 
 ## Amendment 2: remaining cache stores use Solid Cache
 
-- **Status:** Accepted for implementation; capacity confirmation remains a deployment prerequisite.
+- **Status:** Accepted and implemented.
 - **Scope:** `Rails.cache`, the Get Into Teaching API client's HTTP cache and Rack::Attack counters/bans in production and staging. Sidekiq, its Redis connection pool and `Cron::HeartBeatJob` remain on Redis and are out of scope.
 
 1. `Rails.cache` and the API client's HTTP cache use separate namespaces in the existing `solid_cache_entries` table. Rack::Attack uses `Rails.cache`. No cache data is migrated.
@@ -127,11 +128,11 @@ The Get Into Teaching app moved its sessions to Solid Cache ([get-into-teaching-
 
 There is no finite worst-case row/byte count in the current configuration: three GET URLs are static, but distinct candidate IDs and `ids` lists create new URL keys, and no response-variant cap, Solid Cache `max_entries`, or `max_size` is configured. A useful capacity estimate is `static cacheable URLs + distinct candidate GET URLs in 48 hours`, multiplied by measured serialized response size, plus per-IP throttle/ban rows and session/registration data. Successful protected response sizes and 48-hour URL/IP volumes are not available in this repository; Technical Infrastructure must measure representative traffic/payload sizes and confirm database/pool headroom before rollout. Keep `max_size` unset in this PR because it applies to the shared table and could evict live sessions or registrations. The current two-day age policy is not a hard growth guarantee; if a hard limit is required, it needs an explicit decision about table-level eviction or isolating the API cache.
 
-Rollback returns `Rails.cache` and the API client to their previous Redis stores; no Solid Cache values are copied back. Redis values from before cutover may remain until their own expiry and should be assessed if stale data matters. Sessions and registrations remain in Solid Cache as established by amendment 1. Leave `solid_cache_entries` in place.
+Rollback would have returned `Rails.cache` and the API client to their previous Redis stores (no longer possible, as Redis is destroyed); no Solid Cache values are copied back. Redis values from before cutover may remain until their own expiry and should be assessed if stale data matters. Sessions and registrations remain in Solid Cache as established by amendment 1. Leave `solid_cache_entries` in place.
 
 ## Amendment 3: Solid Queue pilot alongside Sidekiq
 
-- **Status:** Superseded by amendment 4 for job routing; accepted for the pilot implementation; production rollout remains subject to Infrastructure's database-capacity confirmation.
+- **Status:** Superseded by amendment 4 for job routing; accepted for the pilot implementation; implemented and later superseded.
 - **Scope:** One Active Job and one recurring job only. This is a real two-job pilot, not a canary.
 
 1. Keep Sidekiq as the global Active Job adapter. Only `Candidates::Registrations::SendEmailConfirmationJob` opts into Solid Queue on `default`, and only `Cron::SyncSchoolsJob` moves to Solid Queue recurring on `low_priority` at the existing `07:30 UTC` run time. `Notify::EmailJob` and all other jobs and schedules remain on Sidekiq.
@@ -141,7 +142,7 @@ Rollback returns `Rails.cache` and the API client to their previous Redis stores
 
 ## Amendment 4: all jobs, cron and analytics move to Solid Queue
 
-- **Status:** Accepted. Supersedes the "Sidekiq stays the global adapter" part of amendment 3. Removing the Sidekiq and Redis dependencies is a later PR (PR 4).
+- **Status:** Accepted and implemented. Supersedes the "Sidekiq stays the global adapter" part of amendment 3. Removing the Sidekiq and Redis dependencies followed in amendments 5 and 6.
 - **Scope:** Every Active Job, every scheduled job, the DfE Analytics queue and heartbeat retirement, in one change.
 
 1. **Adapter:** `config.active_job.queue_adapter = :solid_queue` in production (inherited by staging). The two per-class opt-ins are removed. Sidekiq receives no new work.
@@ -154,17 +155,17 @@ Rollback returns `Rails.cache` and the API client to their previous Redis stores
 
 ## Amendment 5: remove Sidekiq and Redis application wiring (PR 4a)
 
-- **Status:** Implementation proposed; the PR stays draft until all four [merge gates](solid-queue-cutover-runbook.md#pr-4a-merge-gates) are evidenced. This supersedes the temporary Sidekiq drain deployment in amendment 4.
+- **Status:** Accepted and implemented (PR 4a), after its merge gates were evidenced. This supersedes the temporary Sidekiq drain deployment in amendment 4.
 - **Scope:** Remove Sidekiq gems, configuration, dashboard, drain tooling, local services and the old worker Terraform module in the same deployment. The Redis service and `REDIS_URL` secret were left for PR 4b.
 
 Production sessions, registrations, Rails cache, API cache and rate limiting remain on Solid Cache. Development and test use an in-memory Rails cache and cache-backed sessions; dedicated registration storage remains on Solid Cache. The healthcheck's existing boolean `cache` field now probes Solid Cache with a short-lived read/write. Rack::Attack continues to fail open and report database, system, I/O and timeout errors to Sentry.
 
 The Solid Queue supervisor starts the existing Prometheus exporter; Mission Control remains non-production only. `connection_pool` is no longer directly pinned for Sidekiq and remains an Active Support dependency. The API client's circuit-breaker dependency chain still includes the `redis` gem via Stoplight and Redlock, but Stoplight's default store is memory and no application configuration selects its Redis store; this is not a Redis service consumer.
 
-The deleted cron-removal and drain tasks must be run and their successful output captured from the PR 3 image before PR 4a is marked ready. Reverting PR 4a and redeploying restores the dependencies and old worker (after Redis is recreated by reverting PR 4b), but does not restore drained Sidekiq work or move Solid Queue jobs back to Redis.
+The deleted cron-removal and drain tasks were run, and their output captured from the PR 3 image, before PR 4a was marked ready. At the time, reverting PR 4a and redeploying would have restored the dependencies and old worker (after Redis was recreated by reverting PR 4b), but would not have restored drained Sidekiq work or moved Solid Queue jobs back to Redis.
 
 ## Amendment 6: remove the Redis service (PR 4b)
 
-- **Status:** Implemented 2026-12-16; the PR stays draft until its merge gates are met (about a week of PR 4a soak in production, Infrastructure confirming no other consumer, and a per-environment plan showing only the Redis destroy).
+- **Status:** Accepted and implemented (PR 4b), merged and deployed. Redis was destroyed in all environments after about a week of PR 4a soak, Infrastructure confirming no other consumer, and a per-environment plan showing only the Redis destroy. The migration was completed on 2026-12-17.
 - **Scope:** Remove the `redis-cache` Terraform module and the `REDIS_URL` secret. Redis is removed in development, review, staging and production, applied in that order. Postgres, Solid Queue and Solid Cache Terraform are unchanged. No data is migrated; Redis contents are discarded.
-- **Rollback:** Revert PR 4b and apply to recreate an empty Redis. Reverting PR 4a is a separate decision.
+- **Rollback (historical):** none is planned now that the migration is complete. Redis contents are gone, so any return to Redis would start empty and would need new work.
