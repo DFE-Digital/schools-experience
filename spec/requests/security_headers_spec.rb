@@ -54,6 +54,7 @@ describe "Security headers", type: :request do
     it "keeps the Google Maps and tag manager sources needed for style and script loading" do
       expect(directive(csp, "style-src")).to include("https://fonts.googleapis.com")
       expect(directive(csp, "script-src")).to include("https://maps.googleapis.com")
+      expect(directive(csp, "connect-src")).to include("https://places.googleapis.com")
     end
 
     it "keeps script-src free of unsafe-eval and unsafe-inline" do
