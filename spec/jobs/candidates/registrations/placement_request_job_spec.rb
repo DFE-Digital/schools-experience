@@ -49,6 +49,39 @@ describe Candidates::Registrations::PlacementRequestJob, type: :job do
   end
 
   describe '#perform' do
+    it 'discards a missing registration without sending notifications or retrying' do
+      registration_store.delete!(registration_session.uuid)
+
+      expect {
+        described_class.perform_now registration_session.uuid, cancellation_url, placement_request_url
+      }.not_to have_enqueued_job(described_class)
+
+      expect(NotifyEmail::SchoolRequestConfirmationLinkOnly).not_to have_received(:new)
+      expect(NotifyEmail::CandidateRequestConfirmationNoPii).not_to have_received(:from_application_preview)
+    end
+
+    it 'does not send notifications again when a completed job is redelivered' do
+      expect {
+        2.times do
+          described_class.perform_now registration_session.uuid, cancellation_url, placement_request_url
+        end
+      }.not_to have_enqueued_job(described_class)
+
+      expect(school_request_confirmation_notification_link_only).to have_received(:despatch_later!).once
+      expect(candidate_request_confirmation_notification_with_confirmation_link).to have_received(:despatch_later!).once
+    end
+
+    it 'keeps the registration and retries transient notification errors' do
+      allow(school_request_confirmation_notification_link_only).to receive(:despatch_later!).and_raise(Timeout::Error)
+
+      expect {
+        described_class.perform_now registration_session.uuid, cancellation_url, placement_request_url
+      }.to have_enqueued_job(described_class)
+
+      expect(registration_store).to have_registration(registration_session.uuid)
+      expect(candidate_request_confirmation_notification_with_confirmation_link).not_to have_received(:despatch_later!)
+    end
+
     context 'without errors' do
       before do
         perform_enqueued_jobs do

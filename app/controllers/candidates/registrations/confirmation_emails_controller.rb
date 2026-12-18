@@ -13,8 +13,10 @@ module Candidates
         sign_in_candidate if !candidate_signed_in? && Feature.enabled?(:skip_candidate_confirmation_emails)
 
         if candidate_signed_in?
-          RegistrationStore.instance.store! current_registration
-          redirect_to candidates_confirm_path uuid: current_registration.uuid
+          submit_placement_request
+          redirect_to candidates_school_registrations_placement_request_path \
+            current_registration.school,
+            uuid: current_registration.uuid
         else
           send_confirmation_email
         end
@@ -31,6 +33,15 @@ module Candidates
         self.current_candidate = Bookings::Candidate.create_or_update_from_registration_session! \
           current_registration,
           current_contact
+      end
+
+      def submit_placement_request
+        self.current_candidate = SubmitPlacementRequest.new(
+          current_registration,
+          contact: current_contact,
+          cancellation_url: ->(placement_request) { candidates_cancel_url(placement_request.token) },
+          placement_url: ->(placement_request) { schools_placement_request_url(placement_request) }
+        ).call
       end
 
       def send_confirmation_email
