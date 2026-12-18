@@ -2,6 +2,8 @@ import { Application } from '@hotwired/stimulus'
 import AutocompleteController from "autocomplete_controller.js";
 
 describe("AutocompleteController", () => {
+  const fetchSuggestions = jest.fn();
+
   beforeAll(() => {
     const application = Application.start();
     application.register("autocomplete", AutocompleteController);
@@ -35,6 +37,41 @@ describe("AutocompleteController", () => {
           '[data-autocomplete-target="autocompleteInputLabel"]'
         ).classList
       ).not.toContain("govuk-visually-hidden");
+    });
+  });
+
+  describe("suggestions", () => {
+    const search = async (query) => {
+      const input = document.querySelector("input.autocomplete__input");
+      input.value = query;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return Array.from(document.querySelectorAll("li.autocomplete__option")).map(
+        (li) => li.textContent.trim()
+      );
+    };
+
+    beforeEach(() => {
+      setBody();
+    });
+
+    it("shows formatted suggestions", async () => {
+      fetchSuggestions.mockResolvedValue({
+        suggestions: [
+          { placePrediction: { text: { toString: () => "Leeds, UK" } } },
+        ],
+      });
+
+      expect(await search("Lee")).toEqual(["Leeds"]);
+      expect(fetchSuggestions).toHaveBeenCalledWith(
+        expect.objectContaining({ input: "Lee", includedRegionCodes: ["gb"] })
+      );
+    });
+
+    it("shows no suggestions when the request fails", async () => {
+      fetchSuggestions.mockRejectedValue(new Error("fail"));
+
+      expect(await search("Lee")).toEqual([]);
     });
   });
 
@@ -92,21 +129,16 @@ describe("AutocompleteController", () => {
   };
 
   const setupGoogleMock = () => {
+    const places = {
+      AutocompleteSuggestion: {
+        fetchAutocompleteSuggestions: fetchSuggestions,
+      },
+      AutocompleteSessionToken: jest.fn(),
+    };
+
     global.window.google = {
       maps: {
-        places: {
-          AutocompleteService: jest.fn(),
-          AutocompleteSessionToken: jest.fn(),
-          PlacesServiceStatus: {
-            INVALID_REQUEST: "INVALID_REQUEST",
-            NOT_FOUND: "NOT_FOUND",
-            OK: "OK",
-            OVER_QUERY_LIMIT: "OVER_QUERY_LIMIT",
-            REQUEST_DENIED: "REQUEST_DENIED",
-            UNKNOWN_ERROR: "UNKNOWN_ERROR",
-            ZERO_RESULTS: "ZERO_RESULTS",
-          },
-        },
+        importLibrary: jest.fn().mockResolvedValue(places),
       },
     };
   };

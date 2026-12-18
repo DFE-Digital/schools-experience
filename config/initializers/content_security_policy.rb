@@ -93,6 +93,7 @@ Rails.application.config.content_security_policy do |policy|
                      "https://google.com",
                      "https://www.google.co.uk",
                      "https://maps.googleapis.com",
+                     "https://places.googleapis.com",
                      "googleapis.com"
 
   policy.font_src :self,
