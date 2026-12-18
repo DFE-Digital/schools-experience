@@ -28,8 +28,11 @@ WORKDIR /app
 # zlib is a transitive dependency (Ruby's zlib ext + libxml2), so it can't be removed, only
 # patched. Alpine 3.23 ships zlib 1.3.2-r0, still vulnerable to CVE-2026-85091 (High),
 # so pin the patched build: https://security.snyk.io/vuln/SNYK-ALPINE323-ZLIB-20541565
+# Upgrade BusyBox and its companion packages to the patched build:
+# https://security.snyk.io/vuln/SNYK-ALPINE323-BUSYBOX-24543459
 # hadolint ignore=DL3018
 RUN apk add -U --no-cache "zlib>=1.3.2-r1" "libexpat>=2.10.0-r0" \
+    "busybox>=1.37.0-r34" "busybox-binsh>=1.37.0-r34" "ssl_client>=1.37.0-r34" \
     bash tzdata libxml2 gcompat postgresql-libs yaml
 
 FROM base AS build-base
