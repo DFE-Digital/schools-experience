@@ -41,7 +41,7 @@ jobs:
       uses: actions/checkout@v7
 
     - name: Enable or disable maintenance mode
-      uses: DFE-Digital/github-actions/maintenance@master
+      uses: DFE-Digital/github-actions/maintenance@3270-maintenance-lockdown
       with:
         azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
         azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
