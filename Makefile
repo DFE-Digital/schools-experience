@@ -207,12 +207,16 @@ maintenance-image-push:
 
 maintenance-fail-over: get-cluster-credentials
 	$(eval export CONFIG)
+	$(eval export TEMP_ROUTE)
 	./maintenance_page/scripts/failover.sh
+	$(if $(filter true,$(STOP_SERVICE)),make ci ${CONFIG} scale-app REPLICAS=0,)
 
 enable-maintenance: maintenance-image-push maintenance-fail-over
 
 disable-maintenance: get-cluster-credentials
 	$(eval export CONFIG)
+	$(eval REPLICAS=$(shell jq -r '.app_replicas // 1' terraform/aks/config/${CONFIG}.tfvars.json)) make ci ${CONFIG} scale-app REPLICAS=${REPLICAS}
+	kubectl -n "$$(jq -r '.namespace' terraform/aks/config/${CONFIG}.tfvars.json)" rollout status deployment/${SERVICE_NAME}$(if $(PR_NUMBER),-pr-$(PR_NUMBER),-${CONFIG}) --timeout=300s
 	./maintenance_page/scripts/failback.sh
 
 action-group: set-azure-account # make production action-group ACTION_GROUP_EMAIL=notificationemail@domain.com . Must be run before setting enable_monitoring=true. Use any non-prod environment to create in the test subscription.
@@ -253,13 +257,13 @@ disable-pglogs: composed-variables set-pgserver set-azure-account
 scale-app: get-cluster-credentials
 	$(if $(PR_NUMBER), $(eval export DSUFFIX="-pr-${PR_NUMBER}"), $(eval export DSUFFIX="-${CONFIG}") )
 	$(if $(REPLICAS),,$(error Missing REPLICAS))
-	$(eval NAMESPACE=$(shell jq -r '.namespace' terraform/application/config/$(CONFIG).tfvars.json))
+	$(eval NAMESPACE=$(shell jq -r '.namespace' terraform/aks/config/$(CONFIG).tfvars.json))
 	echo "Scaling app to ${REPLICAS}"
 	kubectl -n ${NAMESPACE} scale deployment/${SERVICE_NAME}${DSUFFIX} --replicas ${REPLICAS}
 
 scale-worker: get-cluster-credentials
 	$(if $(PR_NUMBER), $(eval export DSUFFIX="-pr-${PR_NUMBER}"), $(eval export DSUFFIX="-${CONFIG}") )
 	$(if $(REPLICAS),,$(error Missing REPLICAS))
-	$(eval NAMESPACE=$(shell jq -r '.namespace' terraform/application/config/$(CONFIG).tfvars.json))
+	$(eval NAMESPACE=$(shell jq -r '.namespace' terraform/aks/config/$(CONFIG).tfvars.json))
 	echo "Scaling worker to ${REPLICAS}"
 	kubectl -n ${NAMESPACE} scale deployment/${SERVICE_NAME}${DSUFFIX}-worker --replicas ${REPLICAS}
