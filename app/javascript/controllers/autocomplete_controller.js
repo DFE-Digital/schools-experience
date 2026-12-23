@@ -3,7 +3,7 @@ import { Loader } from "@googlemaps/js-api-loader";
 import accessibleAutocomplete from "accessible-autocomplete";
 
 export default class extends Controller {
-  #autocompleteService = null;
+  #autocompleteSuggestion = null;
   #sessionToken = null;
 
   static targets = [
@@ -51,28 +51,31 @@ export default class extends Controller {
     );
   }
 
-  #findPredictions = (query, populateResults) => {
-    this.#autocompleteService?.getPlacePredictions(
-      {
-        input: query,
-        sessionToken: this.#sessionToken,
-        componentRestrictions: {
-          country: "UK",
-        },
-      },
-      (predictions) => {
-        const results = this.#formatPredictions(predictions);
-        populateResults(results);
-      }
-    );
+  #findPredictions = async (query, populateResults) => {
+    if (!this.#autocompleteSuggestion) return;
+
+    try {
+      const { suggestions } =
+        await this.#autocompleteSuggestion.fetchAutocompleteSuggestions({
+          input: query,
+          sessionToken: this.#sessionToken,
+          includedRegionCodes: ["gb"],
+        });
+
+      populateResults(this.#formatSuggestions(suggestions));
+    } catch (error) {
+      populateResults([]);
+    }
   };
 
-  #formatPredictions(predictions) {
-    if (predictions === null) return [];
+  #formatSuggestions(suggestions) {
+    if (!suggestions) return [];
 
-    return predictions.map((prediction) =>
-      prediction.description.replace(", UK", "")
-    );
+    return suggestions
+      .filter((suggestion) => suggestion.placePrediction)
+      .map((suggestion) =>
+        suggestion.placePrediction.text.toString().replace(", UK", "")
+      );
   }
 
   #removeNonJsInput() {
@@ -86,13 +89,13 @@ export default class extends Controller {
   async #initialiseService() {
     const loader = new Loader({
       apiKey: this.apiKeyValue,
-      libraries: ["places"],
     });
 
-    const google = await loader.load();
+    const { AutocompleteSuggestion, AutocompleteSessionToken } =
+      await loader.importLibrary("places");
 
-    this.#sessionToken = new google.maps.places.AutocompleteSessionToken();
-    this.#autocompleteService = new google.maps.places.AutocompleteService();
+    this.#sessionToken = new AutocompleteSessionToken();
+    this.#autocompleteSuggestion = AutocompleteSuggestion;
   }
 
   #initialiseAutoComplete() {
