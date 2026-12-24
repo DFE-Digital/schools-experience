@@ -240,6 +240,7 @@ feature 'Candidate Registrations (via the API)', type: :feature do
 
     # Click email confirmation link
     visit "/candidates/confirm/#{registration_session.uuid}"
+    click_button 'Confirm and send request'
   end
 
   def visit_candidate_dashboard_step

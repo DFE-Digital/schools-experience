@@ -106,9 +106,14 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
               registration_uuid: registration_session.uuid, host: "www.example.com"
         end
 
+        it "creates the placement request without the confirmation page" do
+          expect(Bookings::PlacementRequest.count).to eq(1)
+          expect(response).not_to redirect_to candidates_confirm_path(registration_session.uuid)
+        end
+
         it "redirects to the placement_request page" do
           expect(response).to redirect_to \
-            candidates_confirm_path registration_session.uuid
+            candidates_school_registrations_placement_request_path school, uuid: registration_session.uuid
         end
       end
     end
@@ -141,9 +146,14 @@ describe Candidates::Registrations::ConfirmationEmailsController, type: :request
             registration_uuid: registration_session.uuid, host: 'www.example.com'
       end
 
+      it 'creates the placement request without the confirmation page' do
+        expect(Bookings::PlacementRequest.count).to eq(1)
+        expect(response).not_to redirect_to candidates_confirm_path(registration_session.uuid)
+      end
+
       it 'redirects to the placement_request page' do
         expect(response).to redirect_to \
-          candidates_confirm_path registration_session.uuid
+          candidates_school_registrations_placement_request_path school, uuid: registration_session.uuid
       end
     end
   end

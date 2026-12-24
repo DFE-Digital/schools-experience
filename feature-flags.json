@@ -39,7 +39,7 @@
       "name": "skip_candidate_confirmation_emails",
       "description": "Removes the need for new candidates to confirm their email address",
       "enabled_for": {
-        "environments": ["development", "staging"]
+        "environments": []
       }
     }
   ]
