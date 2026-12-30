@@ -36,7 +36,7 @@ gem 'propshaft'
 # Install Semantic Logger, this is needed to make Logit.io work
 gem 'amazing_print'
 
-gem 'rails_semantic_logger', '~> 4.20', '< 5.0'
+gem 'rails_semantic_logger', '~> 6.0'
 
 # Reduces boot times through caching; required in config/boot.rb
 gem 'bootsnap', '>= 1.1.0', require: false
