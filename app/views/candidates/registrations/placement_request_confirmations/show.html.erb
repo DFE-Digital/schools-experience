@@ -1,0 +1,16 @@
+<% self.page_title = 'Confirm your school experience request' %>
+
+<div class="govuk-grid-row">
+  <div class="govuk-grid-column-two-thirds">
+    <h1 class="govuk-heading-l">Confirm your school experience request</h1>
+
+    <p>You are about to send your school experience request to <%= @school_name %>.</p>
+
+    <p>Your request has not been sent yet. Confirm to send it.</p>
+
+    <%= form_with url: candidates_registrations_placement_requests_path do |f| %>
+      <%= f.hidden_field :uuid, value: @uuid %>
+      <%= f.govuk_submit 'Confirm and send request' %>
+    <% end %>
+  </div>
+</div>
