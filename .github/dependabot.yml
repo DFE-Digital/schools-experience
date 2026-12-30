@@ -34,8 +34,3 @@ updates:
     labels:
       - "DevOps"
       - "dependencies"
-
-  - package-ecosystem: terraform
-    directory: /terraform/aks/
-    schedule:
-      interval: daily
