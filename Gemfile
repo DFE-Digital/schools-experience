@@ -22,7 +22,7 @@ gem 'breasal'
 gem 'geocoder'
 
 # Use Puma as the app server
-gem 'puma', '~> 8.0'
+gem 'puma', '~> 8.2'
 
 # Asset pipeline: Propshaft serves/digests assets; esbuild bundles JavaScript
 # (jsbundling-rails) and Dart Sass compiles CSS (cssbundling-rails).
